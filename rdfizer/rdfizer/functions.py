@@ -66,7 +66,7 @@ def is_convertible_to_int(s):
 def generate_rdfjson(graph):
 	json_data = {}
 	for subj, pred, obj in graph:
-		if "<" == obj[0] and ">" == obj[len(obj)-1]:
+		if "http://" obj or "https://" obj:
 			type = "iri"
 		else:
 			type = "literal"
