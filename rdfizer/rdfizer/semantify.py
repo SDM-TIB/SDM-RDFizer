@@ -4806,7 +4806,7 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                         if isinstance(object, list):
                             for obj in object:
                                 triple = subject + " " + predicate + " " + obj + ".\n"
-                                if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                                if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                         predicate_object_map.graph[predicate[1:-1]]:
                                     if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                         triple = triple[:-2] + " <" + string_substitution_xml(
@@ -4855,12 +4855,12 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                                                 output_file_descriptor.write(triple)
                                     else:
                                         output_file_descriptor.write(triple)
-                                elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                                elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                                     output_file_descriptor.write(triple)
                                     i += 1
                         else:
                             triple = subject + " " + predicate + " " + object + ".\n"
-                            if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                            if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                     predicate_object_map.graph[predicate[1:-1]]:
                                 if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                     triple = triple[:-2] + " <" + string_substitution_xml(
@@ -4965,7 +4965,7 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                         if predicate[1:-1] in predicate_object_map.graph:
                             graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                             triple = subject + " " + predicate + " " + obj + ".\n"
-                            if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                            if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                     predicate_object_map.graph[predicate[1:-1]]:
                                 if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                     triple = triple[:-2] + " <" + string_substitution_xml(
@@ -5013,7 +5013,7 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                                 else:
                                     output_file_descriptor.write(triple)
                                     i += 1
-                            elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                            elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                                 output_file_descriptor.write(triple)
                                 i += 1
                     object_list = []
@@ -5968,7 +5968,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                         else:
                             object = string_substitution_json(gather_map_list[predicate_object_map.object_map.value].value, ".+", data, "object", "yes", iterator)
                         if object not in gather_object_values:
-                            if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in predicate_object_map.graph[predicate[1:-1]]:
+                            if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in predicate_object_map.graph[predicate[1:-1]]:
                                 if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                     graph = string_substitution_json(predicate_object_map.graph[predicate[1:-1]], "{(.+?)}", data, "subject", ignore, iterator)
                                     if "http" in graph:
@@ -5982,7 +5982,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                 gather_list_values = grouping_values_json(gather_map_list[predicate_object_map.object_map.value].value,triples_map.data_source,triples_map.iterator)
                             gather_triples_generation(gather_list_values[object],sp,base,gather_map_list[predicate_object_map.object_map.value],output_file_descriptor,iterator,triples_map_list,gather_map_list,graph)
                     else:
-                        if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in predicate_object_map.graph[predicate[1:-1]]:
+                        if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in predicate_object_map.graph[predicate[1:-1]]:
                             if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                 graph = string_substitution_json(predicate_object_map.graph[predicate[1:-1]], "{(.+?)}", data, "subject", ignore, iterator)
                                 if "http" in graph:
@@ -6052,7 +6052,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                     if predicate[1:-1] in predicate_object_map.graph:
                         graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                         triple = subject + " " + predicate + " " + object + ".\n"
-                        if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                        if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                 predicate_object_map.graph[predicate[1:-1]]:
                             if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                 triple = triple[:-2] + " <" + string_substitution_json(
@@ -6097,7 +6097,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                             else:
                                 output_file_descriptor.write(triple)
                                 i += 1
-                        elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                        elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                             output_file_descriptor.write(triple)
                             i += 1
                 elif predicate != None and subject != None and object_list:
@@ -6161,7 +6161,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                         if predicate[1:-1] in predicate_object_map.graph:
                             graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                             triple = subject + " " + predicate + " " + obj + ".\n"
-                            if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                            if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                     predicate_object_map.graph[predicate[1:-1]]:
                                 if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                     triple = triple[:-2] + " <" + string_substitution_json(
@@ -6213,7 +6213,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                 else:
                                     output_file_descriptor.write(triple)
                                     i += 1
-                            elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                            elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                                 output_file_descriptor.write(triple)
                                 i += 1
                     object_list = []
@@ -6304,7 +6304,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                             if predicate[1:-1] in predicate_object_map.graph:
                                 graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                                 triple = subj + " " + predicate + " " + object + ".\n"
-                                if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                                if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                         predicate_object_map.graph[predicate[1:-1]]:
                                     if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                         triple = triple[:-2] + " <" + string_substitution_json(
@@ -6356,7 +6356,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                     else:
                                         output_file_descriptor.write(triple)
                                         i += 1
-                                elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                                elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                                     output_file_descriptor.write(triple)
                                     i += 1
                         elif object_list:
@@ -6419,7 +6419,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                 if predicate[1:-1] in predicate_object_map.graph:
                                     graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                                     triple = subj + " " + predicate + " " + obj + ".\n"
-                                    if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                                    if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                             predicate_object_map.graph[predicate[1:-1]]:
                                         if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                             triple = triple[:-2] + " <" + string_substitution_json(
@@ -6471,7 +6471,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                         else:
                                             output_file_descriptor.write(triple)
                                             i += 1
-                                    elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                                    elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                                         output_file_descriptor.write(triple)
                                         i += 1
                         else:
@@ -7517,7 +7517,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                 if subject != None and predicate != None:
                     sp = subject + " " + predicate
                     graph = ""
-                    if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in predicate_object_map.graph[predicate[1:-1]]:
+                    if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in predicate_object_map.graph[predicate[1:-1]]:
                         if "{" in predicate_object_map.graph[predicate[1:-1]]:
                             graph = "<" + string_substitution(predicate_object_map.graph[predicate[1:-1]], "{(.+?)}", data, "subject", ignore, iterator) + ">"
                     gather_triples_generation(row,sp,base,gather_map_list[predicate_object_map.object_map.value],output_file_descriptor,"",triples_map_list,gather_map_list,graph)
@@ -7733,7 +7733,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                     if predicate[1:-1] in predicate_object_map.graph:
                         graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                         triple = subject + " " + predicate + " " + object + ".\n"
-                        if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                        if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                 predicate_object_map.graph[predicate[1:-1]]:
                             if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                 triple = triple[:-2] + " <" + string_substitution(
@@ -7810,7 +7810,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                                   generated)
                                     i += 1
                                     generated += 1
-                        elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                        elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                             output_file_descriptor.write(triple)
                             i += 1
                             generated += 1
@@ -7919,7 +7919,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                         triple = subject + " " + predicate + " " + obj + ".\n"
                                 else:
                                     triple = subject + " " + predicate + " " + obj + ".\n"
-                                if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                                if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                         predicate_object_map.graph[predicate[1:-1]]:
                                     if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                         triple = triple[:-2] + " <" + string_substitution(
@@ -8002,7 +8002,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                                       output_file_descriptor, generated)
                                         i += 1
                                         generated += 1
-                                elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                                elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                                     output_file_descriptor.write(triple)
                                     i += 1
                                     generated += 1
@@ -8109,7 +8109,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                         triple = subj + " " + predicate + " " + object + ".\n"
                                 else:
                                     triple = subj + " " + predicate + " " + object + ".\n"
-                                if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                                if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                         predicate_object_map.graph[predicate[1:-1]]:
                                     if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                         triple = triple[:-2] + " <" + string_substitution(
@@ -8192,7 +8192,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                                       output_file_descriptor, generated)
                                         i += 1
                                         generated += 1
-                                elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                                elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                                     output_file_descriptor.write(triple)
                                     i += 1
                     subject_list = []
@@ -8302,7 +8302,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                             triple = subj + " " + predicate + " " + obj + ".\n"
                                     else:
                                         triple = subj + " " + predicate + " " + obj + ".\n"
-                                    if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                                    if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                             predicate_object_map.graph[predicate[1:-1]]:
                                         if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                             triple = triple[:-2] + " <" + string_substitution(
@@ -8385,7 +8385,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                                           output_file_descriptor, generated)
                                             i += 1
                                             generated += 1
-                                    elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                                    elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                                         output_file_descriptor.write(triple)
                                         i += 1
                     object_list = []
@@ -9169,7 +9169,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                 if predicate[1:-1] in predicate_object_map.graph:
                     graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                     triple = subject + " " + predicate + " " + object + ".\n"
-                    if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                    if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                             predicate_object_map.graph[predicate[1:-1]]:
                         if "{" in predicate_object_map.graph[predicate[1:-1]]:
                             triple = triple[:-2] + " <" + string_substitution_array(
@@ -9227,7 +9227,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                             except:
                                 output_file_descriptor.write(triple.encode("utf-8"))
                             i += 1
-                    elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                    elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                         output_file_descriptor.write(triple)
                         i += 1
             elif predicate != None and subject != None and object_list:
@@ -9296,7 +9296,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                     if predicate[1:-1] in predicate_object_map.graph:
                         graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                         triple = subject + " " + predicate + " " + obj + ".\n"
-                        if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                        if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                 predicate_object_map.graph[predicate[1:-1]]:
                             if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                 triple = triple[:-2] + " <" + string_substitution_array(
@@ -9356,7 +9356,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                                 except:
                                     output_file_descriptor.write(triple.encode("utf-8"))
                                 i += 1
-                        elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                        elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                             output_file_descriptor.write(triple)
                             i += 1
                 object_list = []
@@ -10041,7 +10041,7 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                 if predicate[1:-1] in predicate_object_map.graph:
                     graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                     triple = subject + " " + predicate + " " + object + ".\n"
-                    if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                    if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                             predicate_object_map.graph[predicate[1:-1]]:
                         if "{" in predicate_object_map.graph[predicate[1:-1]]:
                             triple = triple[:-2] + " <" + string_substitution_array(
@@ -10098,7 +10098,7 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                                 output_file_descriptor.write(triple)
                             except:
                                 output_file_descriptor.write(triple.encode("utf-8"))
-                    elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                    elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                         output_file_descriptor.write(triple)
                         i += 1
             elif predicate != None and subject != None and object_list:
@@ -10167,7 +10167,7 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                     if predicate[1:-1] in predicate_object_map.graph:
                         graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                         triple = subject + " " + predicate + " " + obj + ".\n"
-                        if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                        if predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" not in \
                                 predicate_object_map.graph[predicate[1:-1]]:
                             if "{" in predicate_object_map.graph[predicate[1:-1]]:
                                 triple = triple[:-2] + " <" + string_substitution_array(
@@ -10227,7 +10227,7 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                                 except:
                                     output_file_descriptor.write(triple.encode("utf-8"))
                                 i += 1
-                        elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                        elif predicate_object_map.graph.get(predicate[1:-1]) != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
                             output_file_descriptor.write(triple)
                             i += 1
                 object_list = []

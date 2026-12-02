@@ -111,7 +111,7 @@ def is_current_graph_output_valid(triples_map_id,po_map,current_output,output_li
 				return True
 		if po_map.predicate_map.value in po_map.graph:
 			for possible_output in output_list[triples_map_id]:
-				if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][possible_output]\
+				if po_map.object_map.value + "_" + str(po_map.graph.get(po_map.predicate_map.value)) in output_list[triples_map_id][possible_output]\
 				and output_list[triples_map_id][current_output] == "subject":
 					return False
 	else:
@@ -120,7 +120,7 @@ def is_current_graph_output_valid(triples_map_id,po_map,current_output,output_li
 def is_current_subject_output_valid(triples_map_id,po_map,current_output,output_list):
 	if triples_map_id in output_list:
 		if po_map.predicate_map.value in po_map.graph:
-			if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][current_output]:
+			if po_map.object_map.value + "_" + str(po_map.graph.get(po_map.predicate_map.value)) in output_list[triples_map_id][current_output]:
 				for possible_output in output_list[triples_map_id]:
 					if output_list[triples_map_id][possible_output] == "subject":
 						return False
@@ -153,7 +153,7 @@ def is_current_output_valid(triples_map_id,po_map,current_output,output_list):
 				elif po_map.object_map.value in output_list[triples_map_id][possible_output]:
 					return False
 				elif po_map.predicate_map.value in po_map.graph:
-					if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][possible_output]:
+					if po_map.object_map.value + "_" + str(po_map.graph.get(po_map.predicate_map.value)) in output_list[triples_map_id][possible_output]:
 						return False
 			return True
 		else:
@@ -180,7 +180,7 @@ def is_current_output_valid(triples_map_id,po_map,current_output,output_list):
 				elif po_map.object_map.value in  output_list[triples_map_id][current_output]:
 					return True
 				if po_map.predicate_map.value in po_map.graph:
-					if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][current_output]:
+					if po_map.object_map.value + "_" + str(po_map.graph.get(po_map.predicate_map.value)) in output_list[triples_map_id][current_output]:
 						return True
 				return False
 			else:
