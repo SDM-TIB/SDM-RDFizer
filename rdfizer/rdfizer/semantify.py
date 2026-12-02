@@ -224,33 +224,52 @@ def release_subjects(triples_map, generated_subjects):
     return generated_subjects
 
 
-def release_PTT(triples_map, predicate_list):
+def release_PTT(triples_map, predicate_list, final_output = False):
     for po in triples_map.predicate_object_maps_list:
         if po.predicate_map.value in general_predicates:
-            if po.predicate_map.value in predicate_list:
-                predicate_list[po.predicate_map.value + "_" + po.object_map.value] -= 1
-                if predicate_list[po.predicate_map.value + "_" + po.object_map.value] == 0:
-                    predicate_list.pop(po.predicate_map.value + "_" + po.object_map.value)
+            if final_output:
+                if po.predicate_map.value in predicate_list:
+                    predicate_list[po.predicate_map.value + "_" + po.object_map.value] -= 1
+                    if predicate_list[po.predicate_map.value + "_" + po.object_map.value] == 0:
+                        predicate_list.pop(po.predicate_map.value + "_" + po.object_map.value)
+                        resource = "<" + po.predicate_map.value + ">" + "_" + po.object_map.value
+                        if resource in dic_table:
+                            if dic_table[resource] in g_triples:
+                                g_triples.pop(dic_table[resource])
+            else:
+                if po.predicate_map.value in predicate_list:
                     resource = "<" + po.predicate_map.value + ">" + "_" + po.object_map.value
                     if resource in dic_table:
                         if dic_table[resource] in g_triples:
                             g_triples.pop(dic_table[resource])
         else:
-            if po.predicate_map.value in predicate_list:
-                predicate_list[po.predicate_map.value] -= 1
-                if predicate_list[po.predicate_map.value] == 0:
-                    predicate_list.pop(po.predicate_map.value)
-                    resource = "<" + po.predicate_map.value + ">"
-                    if resource in dic_table:
-                        if dic_table[resource] in g_triples:
-                            g_triples.pop(dic_table[resource])
+            if final_output:
+                if po.predicate_map.value in predicate_list:
+                    predicate_list[po.predicate_map.value] -= 1
+                    if predicate_list[po.predicate_map.value] == 0:
+                        predicate_list.pop(po.predicate_map.value)
+                        resource = "<" + po.predicate_map.value + ">"
+                        if resource in dic_table:
+                            if dic_table[resource] in g_triples:
+                                g_triples.pop(dic_table[resource])
+            else:
+                resource = "<" + po.predicate_map.value + ">"
+                if resource in dic_table:
+                    if dic_table[resource] in g_triples:
+                        g_triples.pop(dic_table[resource])
     if triples_map.subject_map.rdf_class != [None]:
         for rdf_type in triples_map.subject_map.rdf_class:
             resource = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" + "_" + "<{}>".format(rdf_type)
             if resource in predicate_list:
-                predicate_list[resource] -= 1
-                if predicate_list[resource] == 0:
-                    predicate_list.pop(resource)
+                if final_output:
+                    predicate_list[resource] -= 1
+                    if predicate_list[resource] == 0:
+                        predicate_list.pop(resource)
+                        rdf_class = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>" + "_" + "<{}>".format(rdf_type)
+                        if rdf_class in dic_table:
+                            if dic_table[rdf_class] in g_triples:
+                                g_triples.pop(dic_table[rdf_class])
+                else:
                     rdf_class = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>" + "_" + "<{}>".format(rdf_type)
                     if rdf_class in dic_table:
                         if dic_table[rdf_class] in g_triples:
@@ -2246,7 +2265,7 @@ def mapping_parser(mapping_file):
                         ?output rml:target ?dump. 
                         ?dump rml:path  ?subject_graph_dump.
                         OPTIONAL {?output rml:serialization ?subject_serialization.} 
-                        OPTIONAL {?output rml:encoding ?subject_encoding.} }
+                        OPTIONAL {?dump rml:encoding ?subject_encoding.} }
             OPTIONAL {?_subject_map rml:quotedTriplesMap ?subject_quoted .
                 OPTIONAL {
                         ?_subject_map rml:joinCondition ?join_condition .
@@ -2263,7 +2282,7 @@ def mapping_parser(mapping_file):
                                  ?output rml:target ?dump.
                                  ?dump  rml:path ?subject_graph_dump.
                                  OPTIONAL {?output rml:serialization ?subject_serialization.} 
-                                 OPTIONAL {?output rml:encoding ?subject_encoding.} }
+                                 OPTIONAL {?dump rml:encoding ?subject_graph_encoding.} }
                 }
             OPTIONAL { ?_subject_map rml:graphMap ?subject_graph_structure .
                        ?subject_graph_structure rml:template ?graph . 
@@ -2271,7 +2290,7 @@ def mapping_parser(mapping_file):
                                  ?subject_output rml:target ?dump.
                                  ?dump  rml:path ?subject_graph_dump.
                                  OPTIONAL {?output rml:serialization ?subject_serialization.} 
-                                 OPTIONAL {?output rml:encoding ?subject_encoding.} }
+                                 OPTIONAL {?dump rml:encoding ?subject_graph_encoding.} }
                 }
             OPTIONAL { ?_subject_map rml:graphMap ?subject_graph_structure .
                        ?subject_graph_structure rml:reference ?graph .
@@ -2303,7 +2322,7 @@ def mapping_parser(mapping_file):
                       ?output rml:target ?dump.
                       ?dump rml:path ?subject_dump.
                       OPTIONAL {?output rml:serialization ?subject_serialization.} 
-                      OPTIONAL {?output rml:encoding ?subject_encoding.}
+                      OPTIONAL {?dump rml:encoding ?subject_encoding.}
                     }}         
 
     # Predicate -----------------------------------------------------------------------
@@ -2339,7 +2358,7 @@ def mapping_parser(mapping_file):
                 ?pre_output rml:target ?pre_dump.
                 OPTIONAL {?pre_dump rml:path ?predicate_dump.}
                 OPTIONAL {?pre_dump void:dataDump ?predicate_dump.}
-                OPTIONAL {?pre_dump rml:serialization ?predicate_serialization.}
+                OPTIONAL {?pre_output rml:serialization ?predicate_serialization.}
                 OPTIONAL {?pre_dump rml:encoding ?predicate_encoding.} 
             }
 
@@ -2352,7 +2371,7 @@ def mapping_parser(mapping_file):
                                  ?obj_output rml:target ?obj_dump.
                                  ?obj_dump rml:path ?object_dump.
                                  OPTIONAL {?obj_output rml:serialization ?object_serialization.} 
-                                 OPTIONAL {?obj_output rml:encoding ?object_encoding.} }
+                                 OPTIONAL {?obj_dump rml:encoding ?object_encoding.} }
                 OPTIONAL { ?_object_map rml:language ?language .}
                 OPTIONAL {?_object_map rml:languageMap ?language_map.
                           OPTIONAL {?language_map rml:reference ?language_value.}
@@ -2361,8 +2380,8 @@ def mapping_parser(mapping_file):
                           OPTIONAL {?language_map rml:logicalTarget ?lan_obj_output .
                                  ?lan_obj_output rml:target ?lan_dump.
                                  ?lan_dump rml:path ?language_dump.
-                                 OPTIONAL {?obj_output rml:serialization ?object_serialization.} 
-                                 OPTIONAL {?obj_output rml:encoding ?object_encoding.} }
+                                 OPTIONAL {?lan_obj_output rml:serialization ?object_serialization.} 
+                                 OPTIONAL {?lan_dump rml:encoding ?object_encoding.} }
                          }
                 OPTIONAL {?_object_map rml:datatypeMap ?datatype_map.
                           OPTIONAL {?datatype_map rml:template ?datatype_value.}
@@ -2371,8 +2390,8 @@ def mapping_parser(mapping_file):
                           OPTIONAL {?datatype_map rml:logicalTarget ?dan_obj_output .
                                  ?dan_obj_output rml:target ?data_dump.
                                  ?data_dump rml:path ?datatype_dump.
-                                 OPTIONAL {?obj_output rml:serialization ?object_serialization.} 
-                                 OPTIONAL {?obj_output rml:encoding ?object_encoding.} }
+                                 OPTIONAL {?dan_obj_output rml:serialization ?object_serialization.} 
+                                 OPTIONAL {?data_dump rml:encoding ?object_encoding.} }
                          }
                 OPTIONAL {?_object_map rml:termType ?term .}
                 OPTIONAL {
@@ -2397,7 +2416,7 @@ def mapping_parser(mapping_file):
                                  ?object_output rml:target ?obj_dump.
                                  ?obj_dump rml:path ?object_dump.
                                  OPTIONAL {?object_output rml:serialization ?object_serialization.} 
-                                 OPTIONAL {?object_output rml:encoding ?object_encoding.} }
+                                 OPTIONAL {?obj_dump rml:encoding ?object_encoding.} }
                 OPTIONAL { ?_object_map rml:language ?language .}
                 OPTIONAL {?_object_map rml:languageMap ?language_map.
                           OPTIONAL {?language_map rml:reference ?language_value.}
@@ -2408,7 +2427,7 @@ def mapping_parser(mapping_file):
                                  ?language_object_output rml:target ?lan_dump.
                                  ?lan_dump rml:path ?language_dump.
                                  OPTIONAL {?language_object_output rml:serialization ?object_serialization.} 
-                                 OPTIONAL {?language_object_output rml:encoding ?object_encoding.} }
+                                 OPTIONAL {?lan_dump rml:encoding ?object_encoding.} }
                          }
                 OPTIONAL {?_object_map rml:datatypeMap ?datatype_map.
                           OPTIONAL {?datatype_map rml:template ?datatype_value.}
@@ -2416,10 +2435,10 @@ def mapping_parser(mapping_file):
                           OPTIONAL {?datatype_map rml:functionExecution ?datatype_value.}
                           OPTIONAL {?datatype_map rml:constant ?object_datatype.}
                           OPTIONAL {?datatype_map rml:logicalTarget ?data_object_output .
-                                 ?data_object_output rml:target ?dump.
-                                 ?dump rml:path ?datatype_dump.
+                                 ?data_object_output rml:target ?dt_dump.
+                                 ?dt_dump rml:path ?datatype_dump.
                                  OPTIONAL {?data_object_output rml:serialization ?object_serialization.} 
-                                 OPTIONAL {?data_object_output rml:encoding ?object_encoding.} }
+                                 OPTIONAL {?dt_dump rml:encoding ?object_encoding.} }
                          }
                 OPTIONAL {?_object_map rml:termType ?term .}
                 OPTIONAL {
@@ -2479,17 +2498,17 @@ def mapping_parser(mapping_file):
                                  ?language_output rml:target ?lan_dump.
                                  ?lan_dump rml:path ?language_dump.
                                  OPTIONAL {?language_output rml:serialization ?object_serialization.} 
-                                 OPTIONAL {?language_output rml:encoding ?object_encoding.} }
+                                 OPTIONAL {?lan_dump rml:encoding ?object_encoding.} }
                          }
                 OPTIONAL {?_object_map rml:datatypeMap ?datatype_map.
                           OPTIONAL {?datatype_map rml:template ?datatype_value.}
                           OPTIONAL {?datatype_map rml:reference ?datatype_value.}
                           OPTIONAL {?datatype_map rml:constant ?datatype_value.}
                           OPTIONAL {?datatype_map rml:logicalTarget ?data_output .
-                                 ?data_output rml:target ?dump.
-                                 ?dump rml:path ?datatype_dump.
+                                 ?data_output rml:target ?dt_dump.
+                                 ?dt_dump rml:path ?datatype_dump.
                                  OPTIONAL {?data_output rml:serialization ?object_serialization.} 
-                                 OPTIONAL {?data_output rml:encoding ?object_encoding.} }
+                                 OPTIONAL {?dt_dump rml:encoding ?object_encoding.} }
                          }
                 OPTIONAL {?_object_map rml:termType ?term .}
                 
@@ -2506,7 +2525,7 @@ def mapping_parser(mapping_file):
                                  ?po_graph_output rml:target ?po_graph_dump.
                                  ?po_graph_dump rml:path ?object_graph_dump.
                                  OPTIONAL {?po_graph_output rml:serialization ?object_serialization.} 
-                                 OPTIONAL {?po_graph_output rml:encoding ?object_encoding.} }
+                                 OPTIONAL {?po_graph_dump rml:encoding ?object_encoding.} }
                      }
             OPTIONAL { ?_object_map rml:logicalTarget ?obj_output.
                         ?obj_output rml:target ?obj_dump.
@@ -3706,28 +3725,26 @@ def mapping_parser(mapping_file):
                                 else:
                                     dump_serialization[output_file] = str(result_predicate_object_map.object_serialization)
                     if output_file != "":
+                        if result_predicate_object_map.language != None:
+                            value = object_map.value + "_" + result_predicate_object_map.language
+                        elif result_predicate_object_map.language_value != None:   
+                            value = object_map.value + "_" + result_predicate_object_map.language_value
+                        elif result_predicate_object_map.object_datatype != None:
+                            value = str(object_map.value + "_" + result_predicate_object_map.object_datatype)
+                        elif result_predicate_object_map.datatype_value != None:
+                            value = str(object_map.value + "_" + result_predicate_object_map.datatype_value)
+                        if result_predicate_object_map.object_graph_dump != None:
+                            value = str(object_map.value + "_" + result_predicate_object_map.predicate_object_graph)
+                        else:
+                            value = object_map.value
                         if str(result_triples_map.triples_map_id) not in logical_dump:
-                            logical_dump[str(result_triples_map.triples_map_id)] = {output_file:[object_map.value]}
+                            logical_dump[str(result_triples_map.triples_map_id)] = {output_file:[value]}
                         else:
                             if output_file not in logical_dump[str(result_triples_map.triples_map_id)]:
-                                logical_dump[str(result_triples_map.triples_map_id)][output_file] = [object_map.value]
+                                logical_dump[str(result_triples_map.triples_map_id)][output_file] = [value]
                             else:
-                                if object_map.value not in logical_dump[str(result_triples_map.triples_map_id)][output_file] and logical_dump[str(result_triples_map.triples_map_id)][output_file] != "subject":
-                                    if result_predicate_object_map.language != None:
-                                        if object_map.value + "_" + result_predicate_object_map.language not in logical_dump[str(result_triples_map.triples_map_id)][output_file]: 
-                                            logical_dump[str(result_triples_map.triples_map_id)][output_file].append(object_map.value + "_" + result_predicate_object_map.language)
-                                    elif result_predicate_object_map.language_value != None:
-                                        if object_map.value + "_" + result_predicate_object_map.language_value not in logical_dump[str(result_triples_map.triples_map_id)][output_file]:     
-                                            logical_dump[str(result_triples_map.triples_map_id)][output_file].append(object_map.value + "_" + result_predicate_object_map.language_value)
-                                    elif result_predicate_object_map.object_datatype != None:
-                                        if str(object_map.value + "_" + result_predicate_object_map.object_datatype) not in logical_dump[str(result_triples_map.triples_map_id)][output_file]:
-                                            logical_dump[str(result_triples_map.triples_map_id)][output_file].append(str(object_map.value + "_" + result_predicate_object_map.object_datatype))
-                                    elif result_predicate_object_map.datatype_value != None:
-                                        if str(object_map.value + "_" + result_predicate_object_map.datatype_value) not in logical_dump[str(result_triples_map.triples_map_id)][output_file]:
-                                            logical_dump[str(result_triples_map.triples_map_id)][output_file].append(str(object_map.value + "_" + result_predicate_object_map.datatype_value))
-                                    else:
-                                        logical_dump[str(result_triples_map.triples_map_id)][output_file].append(object_map.value)
-                                
+                                if value not in logical_dump[str(result_triples_map.triples_map_id)][output_file] and logical_dump[str(result_triples_map.triples_map_id)][output_file] != "subject":
+                                    logical_dump[str(result_triples_map.triples_map_id)][output_file].append(value)
                 if join:
                     predicate_object_maps_list += [
                         tm.PredicateObjectMap(predicate_map, object_map, predicate_object_graph)]
@@ -3844,8 +3861,8 @@ def mapping_parser(mapping_file):
                                 output_file = result_triples_map.subject_graph_dump[7:] if result_triples_map.subject_graph_dump[:7] == "file://" else result_triples_map.subject_graph_dump 
                                 if result_triples_map.subject_serialization != None:
                                     if output_file not in dump_serialization:
-                                        if result_triples_map.subject_encoding != None:
-                                            dump_serialization[output_file] = str(result_triples_map.subject_serialization)+ "_" + str(result_triples_map.subject_encoding)
+                                        if result_triples_map.subject_graph_encoding != None:
+                                            dump_serialization[output_file] = str(result_triples_map.subject_serialization)+ "_" + str(result_triples_map.subject_graph_encoding)
                                         else:
                                             dump_serialization[output_file] = str(result_triples_map.subject_serialization)     
                             if output_file != "":
@@ -3883,7 +3900,6 @@ def mapping_parser(mapping_file):
                                 else:
                                     if output_file not in logical_dump[str(result_triples_map.triples_map_id)]:
                                         logical_dump[str(result_triples_map.triples_map_id)][output_file] = value
-
                             output_file = ""
                             if result_triples_map.object_dump != None:
                                 output_file = result_triples_map.object_dump[7:] if result_triples_map.object_dump[:7] == "file://" else result_triples_map.object_dump
@@ -3925,7 +3941,8 @@ def mapping_parser(mapping_file):
                                 elif result_triples_map.object_template != None:
                                     value = result_triples_map.object_template
                                 elif result_triples_map.object_parent_triples_map != None:
-                                    value = result_triples_map.object_parent_triples_map   
+                                    value = result_triples_map.object_parent_triples_map
+
                                 if str(result_triples_map.triples_map_id) not in logical_dump:
                                     logical_dump[str(result_triples_map.triples_map_id)] = {output_file:value}
                                 else:
@@ -3941,8 +3958,7 @@ def mapping_parser(mapping_file):
                     tm_element = triples_map
                     break
             if tm_element != None:
-               triples_map_list.remove(tm_element) 
-
+               triples_map_list.remove(tm_element)
     return mappings_expansion(triples_map_list)
 
 
@@ -4668,17 +4684,72 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                 object = None
 
             if is_current_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump):
+                graph_output = is_current_subject_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                 if predicate in general_predicates:
                     dictionary_table_update(predicate + "_" + predicate_object_map.object_map.value)
                 else:
                     dictionary_table_update(predicate)
                 if predicate != None and (object != None or object) and subject != None:
+                    triple_generated = False
                     for graph in triples_map.subject_map.graph:
-                        dictionary_table_update(subject)
-                        if isinstance(object, list):
-                            for obj in object:
-                                dictionary_table_update(obj)
-                                triple = subject + " " + predicate + " " + obj + ".\n"
+                        if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):
+                            dictionary_table_update(subject)
+                            if isinstance(object, list):
+                                for obj in object:
+                                    dictionary_table_update(obj)
+                                    triple = subject + " " + predicate + " " + obj + ".\n"
+                                    if graph != None and "defaultGraph" not in graph:
+                                        if "{" in graph:
+                                            triple = triple[:-2] + " <" + string_substitution_xml(graph, "{(.+?)}", child,
+                                                                                                  "subject",
+                                                                                                  triples_map.iterator,
+                                                                                                  parent_map,
+                                                                                                  namespace) + ">.\n"
+                                            dictionary_table_update(
+                                                "<" + string_substitution_xml(graph, "{(.+?)}", child, "subject",
+                                                                              triples_map.iterator, parent_map,
+                                                                              namespace) + ">")
+                                        else:
+                                            triple = triple[:-2] + " <" + graph + ">.\n"
+                                            dictionary_table_update("<" + graph + ">")
+                                    if duplicate == "yes":
+                                        if predicate in general_predicates:
+                                            if dic_table[
+                                                predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
+                                                output_file_descriptor.write(triple)
+                                                g_triples.update({dic_table[
+                                                                      predicate + "_" + predicate_object_map.object_map.value]: {
+                                                    dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                                i += 1
+                                                triple_generated = True
+                                            elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
+                                                dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
+                                                output_file_descriptor.write(triple)
+                                                g_triples[dic_table[
+                                                    predicate + "_" + predicate_object_map.object_map.value]].update(
+                                                    {dic_table[subject] + "_" + dic_table[obj]: ""})
+                                                i += 1
+                                                triple_generated = True
+                                        else:
+                                            if dic_table[predicate] not in g_triples:
+                                                output_file_descriptor.write(triple)
+                                                g_triples.update(
+                                                    {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                                i += 1
+                                                triple_generated = True
+                                            elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
+                                                dic_table[predicate]]:
+                                                output_file_descriptor.write(triple)
+                                                g_triples[dic_table[predicate]].update(
+                                                    {dic_table[subject] + "_" + dic_table[obj]: ""})
+                                                i += 1
+                                                triple_generated = True
+                                    else:
+                                        output_file_descriptor.write(triple)
+                                        i += 1
+                            else:
+                                dictionary_table_update(object)
+                                triple = subject + " " + predicate + " " + object + ".\n"
                                 if graph != None and "defaultGraph" not in graph:
                                     if "{" in graph:
                                         triple = triple[:-2] + " <" + string_substitution_xml(graph, "{(.+?)}", child,
@@ -4693,86 +4764,45 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                                     else:
                                         triple = triple[:-2] + " <" + graph + ">.\n"
                                         dictionary_table_update("<" + graph + ">")
-                                if duplicate == "yes":
-                                    if predicate in general_predicates:
-                                        if dic_table[
-                                            predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
-                                            output_file_descriptor.write(triple)
-                                            g_triples.update({dic_table[
-                                                                  predicate + "_" + predicate_object_map.object_map.value]: {
-                                                dic_table[subject] + "_" + dic_table[obj]: ""}})
-                                            i += 1
-                                        elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
-                                            dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
-                                            output_file_descriptor.write(triple)
-                                            g_triples[dic_table[
-                                                predicate + "_" + predicate_object_map.object_map.value]].update(
-                                                {dic_table[subject] + "_" + dic_table[obj]: ""})
-                                            i += 1
+                                triple_generated = False
+                                if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):
+                                    if duplicate == "yes":
+                                        if predicate in general_predicates:
+                                            if dic_table[
+                                                predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
+                                                output_file_descriptor.write(triple)
+                                                g_triples.update({dic_table[
+                                                                      predicate + "_" + predicate_object_map.object_map.value]: {
+                                                    dic_table[subject] + "_" + dic_table[object]: ""}})
+                                                i += 1
+                                                triple_generated = True
+                                            elif dic_table[subject] + "_" + dic_table[object] not in g_triples[
+                                                dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
+                                                output_file_descriptor.write(triple)
+                                                g_triples[
+                                                    dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
+                                                    {dic_table[subject] + "_" + dic_table[object]: ""})
+                                                i += 1
+                                                triple_generated = True
+                                        else:
+                                            if dic_table[predicate] not in g_triples:
+                                                output_file_descriptor.write(triple)
+                                                g_triples.update(
+                                                    {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[object]: ""}})
+                                                i += 1
+                                                triple_generated = True
+                                            elif dic_table[subject] + "_" + dic_table[object] not in g_triples[
+                                                dic_table[predicate]]:
+                                                output_file_descriptor.write(triple)
+                                                g_triples[dic_table[predicate]].update(
+                                                    {dic_table[subject] + "_" + dic_table[object]: ""})
+                                                i += 1
+                                                triple_generated = True
                                     else:
-                                        if dic_table[predicate] not in g_triples:
-                                            output_file_descriptor.write(triple)
-                                            g_triples.update(
-                                                {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
-                                            i += 1
-                                        elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
-                                            dic_table[predicate]]:
-                                            output_file_descriptor.write(triple)
-                                            g_triples[dic_table[predicate]].update(
-                                                {dic_table[subject] + "_" + dic_table[obj]: ""})
-                                            i += 1
-                                else:
-                                    output_file_descriptor.write(triple)
-                                    i += 1
-                        else:
-                            dictionary_table_update(object)
-                            triple = subject + " " + predicate + " " + object + ".\n"
-                            if graph != None and "defaultGraph" not in graph:
-                                if "{" in graph:
-                                    triple = triple[:-2] + " <" + string_substitution_xml(graph, "{(.+?)}", child,
-                                                                                          "subject",
-                                                                                          triples_map.iterator,
-                                                                                          parent_map,
-                                                                                          namespace) + ">.\n"
-                                    dictionary_table_update(
-                                        "<" + string_substitution_xml(graph, "{(.+?)}", child, "subject",
-                                                                      triples_map.iterator, parent_map,
-                                                                      namespace) + ">")
-                                else:
-                                    triple = triple[:-2] + " <" + graph + ">.\n"
-                                    dictionary_table_update("<" + graph + ">")
-                            if duplicate == "yes":
-                                if predicate in general_predicates:
-                                    if dic_table[
-                                        predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
                                         output_file_descriptor.write(triple)
-                                        g_triples.update({dic_table[
-                                                              predicate + "_" + predicate_object_map.object_map.value]: {
-                                            dic_table[subject] + "_" + dic_table[object]: ""}})
                                         i += 1
-                                    elif dic_table[subject] + "_" + dic_table[object] not in g_triples[
-                                        dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
-                                        output_file_descriptor.write(triple)
-                                        g_triples[
-                                            dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
-                                            {dic_table[subject] + "_" + dic_table[object]: ""})
-                                        i += 1
-                                else:
-                                    if dic_table[predicate] not in g_triples:
-                                        output_file_descriptor.write(triple)
-                                        g_triples.update(
-                                            {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[object]: ""}})
-                                        i += 1
-                                    elif dic_table[subject] + "_" + dic_table[object] not in g_triples[
-                                        dic_table[predicate]]:
-                                        output_file_descriptor.write(triple)
-                                        g_triples[dic_table[predicate]].update(
-                                            {dic_table[subject] + "_" + dic_table[object]: ""})
-                                        i += 1
-                            else:
-                                output_file_descriptor.write(triple)
-                                i += 1
                     if predicate[1:-1] in predicate_object_map.graph:
+                        graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                         if isinstance(object, list):
                             for obj in object:
                                 triple = subject + " " + predicate + " " + obj + ".\n"
@@ -4807,6 +4837,8 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                                                     predicate + "_" + predicate_object_map.object_map.value]].update(
                                                     {dic_table[subject] + "_" + dic_table[obj]: ""})
                                                 i += 1
+                                            elif triple_generated and graph_output:
+                                                output_file_descriptor.write(triple)
                                         else:
                                             if dic_table[predicate] not in g_triples:
                                                 output_file_descriptor.write(triple)
@@ -4819,6 +4851,8 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                                                 g_triples[dic_table[predicate]].update(
                                                     {dic_table[subject] + "_" + dic_table[obj]: ""})
                                                 i += 1
+                                            elif triple_generated and graph_output:
+                                                output_file_descriptor.write(triple)
                                     else:
                                         output_file_descriptor.write(triple)
                                 elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
@@ -4867,6 +4901,7 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                 elif predicate != None and subject != None and object_list:
                     dictionary_table_update(subject)
                     for obj in object_list:
+                        triple_generated = False
                         dictionary_table_update(obj)
                         for graph in triples_map.subject_map.graph:
                             if predicate_object_map.object_map.term != None:
@@ -4891,39 +4926,44 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                                 else:
                                     triple = triple[:-2] + " <" + graph + ">.\n"
                                     dictionary_table_update("<" + graph + ">")
-
-                            if duplicate == "yes":
-                                if predicate in general_predicates:
-                                    if dic_table[
-                                        predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
-                                        output_file_descriptor.write(triple)
-                                        g_triples.update({dic_table[
-                                                              predicate + "_" + predicate_object_map.object_map.value]: {
-                                            dic_table[subject] + "_" + dic_table[obj]: ""}})
-                                        i += 1
-                                    elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
-                                        dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
-                                        output_file_descriptor.write(triple)
-                                        g_triples[
-                                            dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
-                                            {dic_table[subject] + "_" + dic_table[obj]: ""})
-                                        i += 1
+                            if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output): 
+                                if duplicate == "yes":
+                                    if predicate in general_predicates:
+                                        if dic_table[
+                                            predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
+                                            output_file_descriptor.write(triple)
+                                            g_triples.update({dic_table[
+                                                                  predicate + "_" + predicate_object_map.object_map.value]: {
+                                                dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                            i += 1
+                                            triple_generated = True
+                                        elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
+                                            dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
+                                            output_file_descriptor.write(triple)
+                                            g_triples[
+                                                dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
+                                                {dic_table[subject] + "_" + dic_table[obj]: ""})
+                                            i += 1
+                                            triple_generated = True
+                                    else:
+                                        if dic_table[predicate] not in g_triples:
+                                            output_file_descriptor.write(triple)
+                                            g_triples.update(
+                                                {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                            i += 1
+                                            triple_generated = True
+                                        elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
+                                            dic_table[predicate]]:
+                                            output_file_descriptor.write(triple)
+                                            g_triples[dic_table[predicate]].update(
+                                                {dic_table[subject] + "_" + dic_table[obj]: ""})
+                                            i += 1
+                                            triple_generated = True
                                 else:
-                                    if dic_table[predicate] not in g_triples:
-                                        output_file_descriptor.write(triple)
-                                        g_triples.update(
-                                            {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
-                                        i += 1
-                                    elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
-                                        dic_table[predicate]]:
-                                        output_file_descriptor.write(triple)
-                                        g_triples[dic_table[predicate]].update(
-                                            {dic_table[subject] + "_" + dic_table[obj]: ""})
-                                        i += 1
-                            else:
-                                output_file_descriptor.write(triple)
-                                i += 1
+                                    output_file_descriptor.write(triple)
+                                    i += 1
                         if predicate[1:-1] in predicate_object_map.graph:
+                            graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                             triple = subject + " " + predicate + " " + obj + ".\n"
                             if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
                                     predicate_object_map.graph[predicate[1:-1]]:
@@ -4954,6 +4994,8 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                                                 predicate + "_" + predicate_object_map.object_map.value]].update(
                                                 {dic_table[subject] + "_" + dic_table[obj]: ""})
                                             i += 1
+                                        elif triple_generated and graph_output:
+                                            output_file_descriptor.write(triple)
                                     else:
                                         if dic_table[predicate] not in g_triples:
                                             output_file_descriptor.write(triple)
@@ -4966,6 +5008,8 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                                             g_triples[dic_table[predicate]].update(
                                                 {dic_table[subject] + "_" + dic_table[obj]: ""})
                                             i += 1
+                                        elif triple_generated and graph_output:
+                                            output_file_descriptor.write(triple)
                                 else:
                                     output_file_descriptor.write(triple)
                                     i += 1
@@ -5686,7 +5730,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                     # the natural datatype of RML-Core, not in the legacy vocabulary
                                     object_list[i] = object_list[i] + "^^<http://www.w3.org/2001/XMLSchema#integer>"
                                 elif new_formulation == "yes" and is_convertible_to_double(object_list[i][1:-1]):
-                                    object_list[i] = object_list[i] + "^^<http://www.w3.org/2001/XMLSchema#double>"
+                                    object_list[i] = object_list[i] + "^^<http://www.w3.org/2001/XMLSchema#decimal>"
                                 i += 1
 
                             if None in object_list:
@@ -5751,7 +5795,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                             # the natural datatype of RML-Core, not in the legacy vocabulary
                             object = object + "^^<http://www.w3.org/2001/XMLSchema#integer>"
                         elif new_formulation == "yes" and is_convertible_to_double(object[1:-1]):
-                            object = object + "^^<http://www.w3.org/2001/XMLSchema#double>"
+                            object = object + "^^<http://www.w3.org/2001/XMLSchema#decimal>"
 
             elif predicate_object_map.object_map.mapping_type == "parent triples map":
                 if subject != None:
@@ -5952,6 +5996,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
             else:
                 object = None
             if is_current_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump):
+                graph_output = is_current_subject_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                 if predicate in general_predicates:
                     dictionary_table_update(predicate + "_" + predicate_object_map.object_map.value)
                 else:
@@ -5971,7 +6016,8 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                             else:
                                 triple = triple[:-2] + " <" + graph + ">.\n"
                                 dictionary_table_update("<" + graph + ">")
-                        if (predicate[1:-1] not in predicate_object_map.graph or graph != None) and "Literal" != str(graph):
+                        triple_generated = False
+                        if (predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output)) and "Literal" != str(graph):
                             if duplicate == "yes":
                                 if predicate in general_predicates:
                                     if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
@@ -5979,27 +6025,32 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                         g_triples.update({dic_table[predicate + "_" + predicate_object_map.object_map.value]: {
                                             dic_table[subject] + "_" + dic_table[object]: ""}})
                                         i += 1
+                                        triple_generated = True
                                     elif dic_table[subject] + "_" + dic_table[object] not in g_triples[
                                         dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
                                         output_file_descriptor.write(triple)
                                         g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                             {dic_table[subject] + "_" + dic_table[object]: ""})
                                         i += 1
+                                        triple_generated = True
                                 else:
                                     if dic_table[predicate] not in g_triples:
                                         output_file_descriptor.write(triple)
                                         g_triples.update(
                                             {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[object]: ""}})
                                         i += 1
+                                        triple_generated = True
                                     elif dic_table[subject] + "_" + dic_table[object] not in g_triples[dic_table[predicate]]:
                                         output_file_descriptor.write(triple)
                                         g_triples[dic_table[predicate]].update(
                                             {dic_table[subject] + "_" + dic_table[object]: ""})
                                         i += 1
+                                        triple_generated = True
                             else:
                                 output_file_descriptor.write(triple)
                                 i += 1
                     if predicate[1:-1] in predicate_object_map.graph:
+                        graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                         triple = subject + " " + predicate + " " + object + ".\n"
                         if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
                                 predicate_object_map.graph[predicate[1:-1]]:
@@ -6028,6 +6079,8 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                             dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                             {dic_table[subject] + "_" + dic_table[object]: ""})
                                         i += 1
+                                    elif triple_generated and graph_output:
+                                        output_file_descriptor.write(triple)
                                 else:
                                     if dic_table[predicate] not in g_triples:
                                         output_file_descriptor.write(triple)
@@ -6039,6 +6092,8 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                         g_triples[dic_table[predicate]].update(
                                             {dic_table[subject] + "_" + dic_table[object]: ""})
                                         i += 1
+                                    elif triple_generated and graph_output:
+                                        output_file_descriptor.write(triple)
                             else:
                                 output_file_descriptor.write(triple)
                                 i += 1
@@ -6068,7 +6123,8 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                 else:
                                     triple = triple[:-2] + " <" + graph + ">.\n"
                                     dictionary_table_update("<" + graph + ">")
-                            if predicate_object_map.graph[predicate[1:-1]] == None or graph != None:
+                            triple_generated = False
+                            if predicate [1:-1] not in predicate_object_map.graph or (graph != None and graph_output):
                                 if duplicate == "yes":
                                     if predicate in general_predicates:
                                         if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
@@ -6077,6 +6133,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                                                   predicate + "_" + predicate_object_map.object_map.value]: {
                                                 dic_table[subject] + "_" + dic_table[obj]: ""}})
                                             i += 1
+                                            triple_generated = True
                                         elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
                                             dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
                                             output_file_descriptor.write(triple)
@@ -6084,21 +6141,25 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                                 dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                                 {dic_table[subject] + "_" + dic_table[obj]: ""})
                                             i += 1
+                                            triple_generated = True
                                     else:
                                         if dic_table[predicate] not in g_triples:
                                             output_file_descriptor.write(triple)
                                             g_triples.update(
                                                 {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
                                             i += 1
+                                            triple_generated = True
                                         elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[dic_table[predicate]]:
                                             output_file_descriptor.write(triple)
                                             g_triples[dic_table[predicate]].update(
                                                 {dic_table[subject] + "_" + dic_table[obj]: ""})
                                             i += 1
+                                            triple_generated = True
                                 else:
                                     output_file_descriptor.write(triple)
                                     i += 1
                         if predicate[1:-1] in predicate_object_map.graph:
+                            graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                             triple = subject + " " + predicate + " " + obj + ".\n"
                             if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
                                     predicate_object_map.graph[predicate[1:-1]]:
@@ -6115,9 +6176,6 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                                                        "{(.+?)}", data, "subject", ignore, iterator) + ">")
                                 else:
                                     triple = triple[:-2] + " <" + predicate_object_map.graph[predicate[1:-1]] + ">.\n"
-                                    new_graph = False
-                                    if "<" + predicate_object_map.graph[predicate[1:-1]] + ">" not in dic_table:
-                                        new_graph = True
                                     dictionary_table_update("<" + predicate_object_map.graph[predicate[1:-1]] + ">")
                                 if duplicate == "yes":
                                     if predicate in general_predicates:
@@ -6135,9 +6193,8 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                                 dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                                 {dic_table[subject] + "_" + dic_table[obj]: ""})
                                             i += 1
-                                        elif new_graph:
+                                        elif triple_generated and graph_output:
                                             output_file_descriptor.write(triple)
-                                            i +=1
 
                                     else:
                                         if dic_table[predicate] not in g_triples:
@@ -6151,9 +6208,8 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                             g_triples[dic_table[predicate]].update(
                                                 {dic_table[subject] + "_" + dic_table[obj]: ""})
                                             i += 1
-                                        elif new_graph:
+                                        elif triple_generated and graph_output:
                                             output_file_descriptor.write(triple)
-                                            i +=1
                                 else:
                                     output_file_descriptor.write(triple)
                                     i += 1
@@ -6212,7 +6268,8 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                     else:
                                         triple = triple[:-2] + " <" + graph + ">.\n"
                                         dictionary_table_update("<" + graph + ">")
-                                if predicate[1:-1] not in predicate_object_map.graph or graph != None or triples_map.subject_map.graph == [None]:
+                                triple_generated = False
+                                if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):
                                     if duplicate == "yes":
                                         if predicate in general_predicates:
                                             if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
@@ -6220,26 +6277,88 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                                 g_triples.update({dic_table[predicate + "_" + predicate_object_map.object_map.value]: {
                                                     dic_table[subj] + "_" + dic_table[object]: ""}})
                                                 i += 1
+                                                triple_generated = True
                                             elif dic_table[subj] + "_" + dic_table[object] not in g_triples[
                                                 dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
                                                 output_file_descriptor.write(triple)
                                                 g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                                     {dic_table[subj] + "_" + dic_table[object]: ""})
                                                 i += 1
+                                                triple_generated = True
                                         else:
                                             if dic_table[predicate] not in g_triples:
                                                 output_file_descriptor.write(triple)
                                                 g_triples.update(
                                                     {dic_table[predicate]: {dic_table[subj] + "_" + dic_table[object]: ""}})
                                                 i += 1
+                                                triple_generated = True
                                             elif dic_table[subj] + "_" + dic_table[object] not in g_triples[dic_table[predicate]]:
                                                 output_file_descriptor.write(triple)
                                                 g_triples[dic_table[predicate]].update(
                                                     {dic_table[subj] + "_" + dic_table[object]: ""})
                                                 i += 1
+                                                triple_generated = True
                                     else:
                                         output_file_descriptor.write(triple)
                                         i += 1
+                            if predicate[1:-1] in predicate_object_map.graph:
+                                graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
+                                triple = subj + " " + predicate + " " + object + ".\n"
+                                if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                                        predicate_object_map.graph[predicate[1:-1]]:
+                                    if "{" in predicate_object_map.graph[predicate[1:-1]]:
+                                        triple = triple[:-2] + " <" + string_substitution_json(
+                                            predicate_object_map.graph[predicate[1:-1]], "{(.+?)}", data, "subject", ignore,
+                                            iterator) + ">.\n"
+                                        new_graph = False
+                                        if "<" + string_substitution_json(predicate_object_map.graph[predicate[1:-1]],
+                                                                           "{(.+?)}", data, "subject", ignore, iterator) + ">" not in dic_table:
+                                            new_graph = True
+                                        dictionary_table_update(
+                                            "<" + string_substitution_json(predicate_object_map.graph[predicate[1:-1]],
+                                                                           "{(.+?)}", data, "subject", ignore, iterator) + ">")
+                                    else:
+                                        triple = triple[:-2] + " <" + predicate_object_map.graph[predicate[1:-1]] + ">.\n"
+                                        dictionary_table_update("<" + predicate_object_map.graph[predicate[1:-1]] + ">")
+                                    if duplicate == "yes":
+                                        if predicate in general_predicates:
+                                            if dic_table[
+                                                predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
+                                                output_file_descriptor.write(triple)
+                                                g_triples.update({dic_table[
+                                                                      predicate + "_" + predicate_object_map.object_map.value]: {
+                                                    dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                                i += 1
+                                            elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
+                                                dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
+                                                output_file_descriptor.write(triple)
+                                                g_triples[
+                                                    dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
+                                                    {dic_table[subject] + "_" + dic_table[obj]: ""})
+                                                i += 1
+                                            elif triple_generated and graph_output:
+                                                output_file_descriptor.write(triple)
+
+                                        else:
+                                            if dic_table[predicate] not in g_triples:
+                                                output_file_descriptor.write(triple)
+                                                g_triples.update(
+                                                    {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                                i += 1
+                                            elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
+                                                dic_table[predicate]]:
+                                                output_file_descriptor.write(triple)
+                                                g_triples[dic_table[predicate]].update(
+                                                    {dic_table[subject] + "_" + dic_table[obj]: ""})
+                                                i += 1
+                                            elif triple_generated and graph_output:
+                                                output_file_descriptor.write(triple)
+                                    else:
+                                        output_file_descriptor.write(triple)
+                                        i += 1
+                                elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                                    output_file_descriptor.write(triple)
+                                    i += 1
                         elif object_list:
                             for obj in object_list:
                                 dictionary_table_update(obj)
@@ -6262,7 +6381,8 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                         else:
                                             triple = triple[:-2] + " <" + graph + ">.\n"
                                             dictionary_table_update("<" + graph + ">")
-                                    if predicate[1:-1] not in predicate_object_map.graph or graph != None or triples_map.subject_map.graph == [None]:
+                                    triple_generated = False
+                                    if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):
                                         if duplicate == "yes":
                                             if predicate in general_predicates:
                                                 if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
@@ -6271,6 +6391,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                                                           predicate + "_" + predicate_object_map.object_map.value]: {
                                                         dic_table[subj] + "_" + dic_table[obj]: ""}})
                                                     i += 1
+                                                    triple_generated = True
                                                 elif dic_table[subj] + "_" + dic_table[obj] not in g_triples[
                                                     dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
                                                     output_file_descriptor.write(triple)
@@ -6278,20 +6399,81 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                                         {dic_table[subj] + "_" + dic_table[obj]: ""})
                                                     i += 1
+                                                    triple_generated = True
                                             else:
                                                 if dic_table[predicate] not in g_triples:
                                                     output_file_descriptor.write(triple)
                                                     g_triples.update(
                                                         {dic_table[predicate]: {dic_table[subj] + "_" + dic_table[obj]: ""}})
                                                     i += 1
+                                                    triple_generated = True
                                                 elif dic_table[subj] + "_" + dic_table[obj] not in g_triples[dic_table[predicate]]:
                                                     output_file_descriptor.write(triple)
                                                     g_triples[dic_table[predicate]].update(
                                                         {dic_table[subj] + "_" + dic_table[obj]: ""})
                                                     i += 1
+                                                    triple_generated = True
                                         else:
                                             output_file_descriptor.write(triple)
                                             i += 1
+                                if predicate[1:-1] in predicate_object_map.graph:
+                                    graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
+                                    triple = subj + " " + predicate + " " + obj + ".\n"
+                                    if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
+                                            predicate_object_map.graph[predicate[1:-1]]:
+                                        if "{" in predicate_object_map.graph[predicate[1:-1]]:
+                                            triple = triple[:-2] + " <" + string_substitution_json(
+                                                predicate_object_map.graph[predicate[1:-1]], "{(.+?)}", data, "subject", ignore,
+                                                iterator) + ">.\n"
+                                            new_graph = False
+                                            if "<" + string_substitution_json(predicate_object_map.graph[predicate[1:-1]],
+                                                                               "{(.+?)}", data, "subject", ignore, iterator) + ">" not in dic_table:
+                                                new_graph = True
+                                            dictionary_table_update(
+                                                "<" + string_substitution_json(predicate_object_map.graph[predicate[1:-1]],
+                                                                               "{(.+?)}", data, "subject", ignore, iterator) + ">")
+                                        else:
+                                            triple = triple[:-2] + " <" + predicate_object_map.graph[predicate[1:-1]] + ">.\n"
+                                            dictionary_table_update("<" + predicate_object_map.graph[predicate[1:-1]] + ">")
+                                        if duplicate == "yes":
+                                            if predicate in general_predicates:
+                                                if dic_table[
+                                                    predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
+                                                    output_file_descriptor.write(triple)
+                                                    g_triples.update({dic_table[
+                                                                          predicate + "_" + predicate_object_map.object_map.value]: {
+                                                        dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                                    i += 1
+                                                elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
+                                                    dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
+                                                    output_file_descriptor.write(triple)
+                                                    g_triples[
+                                                        dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
+                                                        {dic_table[subject] + "_" + dic_table[obj]: ""})
+                                                    i += 1
+                                                elif triple_generated and graph_output:
+                                                    output_file_descriptor.write(triple)
+
+                                            else:
+                                                if dic_table[predicate] not in g_triples:
+                                                    output_file_descriptor.write(triple)
+                                                    g_triples.update(
+                                                        {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                                    i += 1
+                                                elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
+                                                    dic_table[predicate]]:
+                                                    output_file_descriptor.write(triple)
+                                                    g_triples[dic_table[predicate]].update(
+                                                        {dic_table[subject] + "_" + dic_table[obj]: ""})
+                                                    i += 1
+                                                elif triple_generated and graph_output:
+                                                    output_file_descriptor.write(triple)
+                                        else:
+                                            output_file_descriptor.write(triple)
+                                            i += 1
+                                    elif predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" in predicate_object_map.graph[predicate[1:-1]]:
+                                        output_file_descriptor.write(triple)
+                                        i += 1
                         else:
                             continue
                 else:
@@ -6829,6 +7011,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
             elif predicate_object_map.object_map.mapping_type == "reference":
                 object = string_substitution(predicate_object_map.object_map.value, ".+", row, "object", ignore,
                                              triples_map.iterator)
+                if not(csv_empty) and object == "":
+                    object = None
                 if object != None:
                     if "\\" in object[1:-1]:
                         object = "\"" + object[1:-1].replace("\\", "\\\\") + "\""
@@ -7342,6 +7526,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                 object = None
 
             if is_current_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump):
+                graph_output = is_current_subject_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                 if duplicate == "yes":
                     if predicate in general_predicates:
                         dictionary_table_update(predicate + "_" + predicate_object_map.object_map.value)
@@ -7480,7 +7665,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                     triple = triple[:-2] + " <" + graph + ">.\n"
                                     dictionary_table_update("<" + graph + ">")
                         if no_inner_cycle:
-                            if predicate[1:-1] not in predicate_object_map.graph or graph != None or triples_map.subject_map.graph == [None]:
+                            triple_generated = False
+                            if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):
                                 if duplicate == "yes":
                                     dictionary_table_update(subject)
                                     dictionary_table_update(object)
@@ -7496,6 +7682,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                 dic_table[subject] + "_" + dic_table[object]: ""}})
                                             i += 1
                                             generated += 1
+                                            triple_generated = True
                                         elif dic_table[subject] + "_" + dic_table[object] not in g_triples[
                                             dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
                                             if output_format.lower() == "n-triples":
@@ -7508,6 +7695,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                 {dic_table[subject] + "_" + dic_table[object]: ""})
                                             i += 1
                                             generated += 1
+                                            triple_generated = True
                                     else:
                                         if dic_table[predicate] not in g_triples:
                                             if output_format.lower() == "n-triples":
@@ -7520,6 +7708,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                 {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[object]: ""}})
                                             i += 1
                                             generated += 1
+                                            triple_generated = True
                                         elif dic_table[subject] + "_" + dic_table[object] not in g_triples[dic_table[predicate]]:
                                             if output_format.lower() == "n-triples":
                                                 output_file_descriptor.write(triple)
@@ -7531,6 +7720,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                 {dic_table[subject] + "_" + dic_table[object]: ""})
                                             i += 1
                                             generated += 1
+                                            triple_generated = True
                                 else:
                                     if output_format.lower() == "n-triples":
                                         output_file_descriptor.write(triple)
@@ -7541,6 +7731,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                     i += 1
                                     generated += 1
                     if predicate[1:-1] in predicate_object_map.graph:
+                        graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                         triple = subject + " " + predicate + " " + object + ".\n"
                         if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
                                 predicate_object_map.graph[predicate[1:-1]]:
@@ -7582,6 +7773,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                 {dic_table[subject] + "_" + dic_table[object]: ""})
                                             i += 1
                                             generated += 1
+                                        elif triple_generated and graph_output:
+                                            output_file_descriptor.write(triple)
                                     else:
                                         if dic_table[predicate] not in g_triples:
                                             if output_format.lower() == "n-triples":
@@ -7606,6 +7799,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                 {dic_table[subject] + "_" + dic_table[object]: ""})
                                             i += 1
                                             generated += 1
+                                        elif triple_generated and graph_output:
+                                            output_file_descriptor.write(triple)
                                 else:
                                     if output_format.lower() == "n-triples":
                                         output_file_descriptor.write(triple)
@@ -7645,7 +7840,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                         triple = triple[:-2] + " <" + graph + ">.\n"
                                         dictionary_table_update("<" + graph + ">")
                                 if no_inner_cycle:
-                                    if predicate[1:-1] not in predicate_object_map.graph or graph != None or triples_map.subject_map.graph == [None]:        
+                                    triple_generated = False
+                                    if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):        
                                         if duplicate == "yes":
                                             dictionary_table_update(subject)
                                             dictionary_table_update(obj)
@@ -7663,6 +7859,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         dic_table[subject] + "_" + dic_table[obj]: ""}})
                                                     i += 1
                                                     generated += 1
+                                                    triple_generated = True
                                                 elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
                                                     dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
                                                     if output_format.lower() == "n-triples":
@@ -7676,6 +7873,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         {dic_table[subject] + "_" + dic_table[obj]: ""})
                                                     i += 1
                                                     generated += 1
+                                                    triple_generated = True
                                             else:
                                                 if dic_table[predicate] not in g_triples:
                                                     if output_format.lower() == "n-triples":
@@ -7688,6 +7886,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
                                                     i += 1
                                                     generated += 1
+                                                    triple_generated = True
                                                 elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
                                                     dic_table[predicate]]:
                                                     if output_format.lower() == "n-triples":
@@ -7700,6 +7899,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         {dic_table[subject] + "_" + dic_table[obj]: ""})
                                                     i += 1
                                                     generated += 1
+                                                    triple_generated = True
 
                                         else:
                                             if output_format.lower() == "n-triples":
@@ -7711,6 +7911,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                             i += 1
                                             generated += 1
                             if predicate[1:-1] in predicate_object_map.graph:
+                                graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                                 if predicate_object_map.object_map.term != None:
                                     if "IRI" in predicate_object_map.object_map.term:
                                         triple = subject + " " + predicate + " <" + obj[1:-1] + ">.\n"
@@ -7762,6 +7963,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         {dic_table[subject] + "_" + dic_table[obj]: ""})
                                                     i += 1
                                                     generated += 1
+                                                elif triple_generated and graph_output:
+                                                    output_file_descriptor.write(triple)
                                             else:
                                                 if dic_table[predicate] not in g_triples:
                                                     if output_format.lower() == "n-triples":
@@ -7788,6 +7991,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         {dic_table[subject] + "_" + dic_table[obj]: ""})
                                                     i += 1
                                                     generated += 1
+                                                elif triple_generated and graph_output:
+                                                    output_file_descriptor.write(triple)
                                     else:
                                         if output_format.lower() == "n-triples":
                                             output_file_descriptor.write(triple)
@@ -7826,7 +8031,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                         triple = triple[:-2] + " <" + graph + ">.\n"
                                         dictionary_table_update("<" + graph + ">")
                                 if no_inner_cycle:
-                                    if predicate[1:-1] not in predicate_object_map.graph or graph != None or triples_map.subject_map.graph == [None]:        
+                                    triple_generated = False
+                                    if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):        
                                         if duplicate == "yes":
                                             dictionary_table_update(subj)
                                             if predicate in general_predicates:
@@ -7843,6 +8049,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         dic_table[subj] + "_" + dic_table[object]: ""}})
                                                     i += 1
                                                     generated += 1
+                                                    triple_generated = True
                                                 elif dic_table[subj] + "_" + dic_table[object] not in g_triples[
                                                     dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
                                                     if output_format.lower() == "n-triples":
@@ -7856,6 +8063,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         {dic_table[subj] + "_" + dic_table[object]: ""})
                                                     i += 1
                                                     generated += 1
+                                                    triple_generated = True
                                             else:
                                                 if dic_table[predicate] not in g_triples:
                                                     if output_format.lower() == "n-triples":
@@ -7868,6 +8076,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         {dic_table[predicate]: {dic_table[subj] + "_" + dic_table[object]: ""}})
                                                     i += 1
                                                     generated += 1
+                                                    triple_generated = True
                                                 elif dic_table[subj] + "_" + dic_table[object] not in g_triples[
                                                     dic_table[predicate]]:
                                                     if output_format.lower() == "n-triples":
@@ -7880,6 +8089,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         {dic_table[subj] + "_" + dic_table[object]: ""})
                                                     i += 1
                                                     generated += 1
+                                                    triple_generated = True
 
                                         else:
                                             if output_format.lower() == "n-triples":
@@ -7891,6 +8101,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                             i += 1
                                             generated += 1
                             if predicate[1:-1] in predicate_object_map.graph:
+                                graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                                 if predicate_object_map.object_map.term != None:
                                     if "IRI" in predicate_object_map.object_map.term:
                                         triple = subj + " " + predicate + " <" + object[1:-1] + ">.\n"
@@ -7942,6 +8153,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         {dic_table[subj] + "_" + dic_table[object]: ""})
                                                     i += 1
                                                     generated += 1
+                                                elif triple_generated and graph_output:
+                                                    output_file_descriptor.write(triple)
                                             else:
                                                 if dic_table[predicate] not in g_triples:
                                                     if output_format.lower() == "n-triples":
@@ -7968,6 +8181,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                         {dic_table[subj] + "_" + dic_table[object]: ""})
                                                     i += 1
                                                     generated += 1
+                                                elif triple_generated and graph_output:
+                                                    output_file_descriptor.write(triple)
                                     else:
                                         if output_format.lower() == "n-triples":
                                             output_file_descriptor.write(triple)
@@ -8008,7 +8223,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                             triple = triple[:-2] + " <" + graph + ">.\n"
                                             dictionary_table_update("<" + graph + ">")
                                     if no_inner_cycle:
-                                        if predicate[1:-1] not in predicate_object_map.graph or graph != None or triples_map.subject_map.graph == [None]:        
+                                        triple_generated = False
+                                        if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):        
                                             if duplicate == "yes":
                                                 dictionary_table_update(subj)
                                                 dictionary_table_update(obj)
@@ -8026,6 +8242,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                             dic_table[subj] + "_" + dic_table[obj]: ""}})
                                                         i += 1
                                                         generated += 1
+                                                        triple_generated = True
                                                     elif dic_table[subj] + "_" + dic_table[obj] not in g_triples[
                                                         dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
                                                         if output_format.lower() == "n-triples":
@@ -8039,6 +8256,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                             {dic_table[subj] + "_" + dic_table[obj]: ""})
                                                         i += 1
                                                         generated += 1
+                                                        triple_generated = True
                                                 else:
                                                     if dic_table[predicate] not in g_triples:
                                                         if output_format.lower() == "n-triples":
@@ -8051,6 +8269,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                             {dic_table[predicate]: {dic_table[subj] + "_" + dic_table[obj]: ""}})
                                                         i += 1
                                                         generated += 1
+                                                        triple_generated = True
                                                     elif dic_table[subj] + "_" + dic_table[obj] not in g_triples[
                                                         dic_table[predicate]]:
                                                         if output_format.lower() == "n-triples":
@@ -8063,6 +8282,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                             {dic_table[subj] + "_" + dic_table[obj]: ""})
                                                         i += 1
                                                         generated += 1
+                                                        triple_generated = True
 
                                             else:
                                                 if output_format.lower() == "n-triples":
@@ -8074,6 +8294,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                 i += 1
                                                 generated += 1
                                 if predicate[1:-1] in predicate_object_map.graph:
+                                    graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                                     if predicate_object_map.object_map.term != None:
                                         if "IRI" in predicate_object_map.object_map.term:
                                             triple = subj + " " + predicate + " <" + obj[1:-1] + ">.\n"
@@ -8125,6 +8346,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                             {dic_table[subj] + "_" + dic_table[obj]: ""})
                                                         i += 1
                                                         generated += 1
+                                                    elif triple_generated and graph_output:
+                                                        output_file_descriptor.write(triple)
                                                 else:
                                                     if dic_table[predicate] not in g_triples:
                                                         if output_format.lower() == "n-triples":
@@ -8151,6 +8374,8 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                                                             {dic_table[subj] + "_" + dic_table[obj]: ""})
                                                         i += 1
                                                         generated += 1
+                                                    elif triple_generated and graph_output:
+                                                        output_file_descriptor.write(triple)
                                         else:
                                             if output_format.lower() == "n-triples":
                                                 output_file_descriptor.write(triple)
@@ -8607,7 +8832,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                     else:
                         object = object.lower() + "^^<http://www.w3.org/2001/XMLSchema#boolean>"
                 elif is_convertible_to_double(object[1:-1]):
-                    object += "^^<http://www.w3.org/2001/XMLSchema#double>"
+                    object += "^^<http://www.w3.org/2001/XMLSchema#decimal>"
                     object = object.replace(" ","")
                 elif is_date(object[1:-1]):
                     object += "^^<http://www.w3.org/2001/XMLSchema#date>"
@@ -8875,6 +9100,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
             object = None
 
         if is_current_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump):
+            graph_output = is_current_subject_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
             if predicate in general_predicates:
                 dictionary_table_update(predicate + "_" + predicate_object_map.object_map.value)
             else:
@@ -8894,7 +9120,8 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                         else:
                             triple = triple[:-2] + " <" + graph + ">.\n"
                             dictionary_table_update("<" + graph + ">")
-                    if predicate[1:-1] not in predicate_object_map.graph or graph != None or triples_map.subject_map.graph == [None]:
+                    triple_generated = False
+                    if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):
                         if duplicate == "yes":
                             if predicate in general_predicates:
                                 if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
@@ -8905,6 +9132,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                                     g_triples.update({dic_table[predicate + "_" + predicate_object_map.object_map.value]: {
                                         dic_table[subject] + "_" + dic_table[object]: ""}})
                                     i += 1
+                                    triple_generated = True
                                 elif dic_table[subject] + "_" + dic_table[object] not in g_triples[
                                     dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
                                     try:
@@ -8914,6 +9142,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                                     g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                         {dic_table[subject] + "_" + dic_table[object]: ""})
                                     i += 1
+                                    triple_generated = True
                             else:
                                 if dic_table[predicate] not in g_triples:
                                     try:
@@ -8922,6 +9151,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                                         output_file_descriptor.write(triple.encode("utf-8"))
                                     g_triples.update({dic_table[predicate]: {dic_table[subject] + "_" + dic_table[object]: ""}})
                                     i += 1
+                                    triple_generated = True
                                 elif dic_table[subject] + "_" + dic_table[object] not in g_triples[dic_table[predicate]]:
                                     try:
                                         output_file_descriptor.write(triple)
@@ -8929,6 +9159,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                                         output_file_descriptor.write(triple.encode("utf-8"))
                                     g_triples[dic_table[predicate]].update({dic_table[subject] + "_" + dic_table[object]: ""})
                                     i += 1
+                                    triple_generated = True
                         else:
                             try:
                                 output_file_descriptor.write(triple)
@@ -8936,6 +9167,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                                 output_file_descriptor.write(triple.encode("utf-8"))
                         i += 1
                 if predicate[1:-1] in predicate_object_map.graph:
+                    graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                     triple = subject + " " + predicate + " " + object + ".\n"
                     if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
                             predicate_object_map.graph[predicate[1:-1]]:
@@ -8968,6 +9200,8 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                                     g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                         {dic_table[subject] + "_" + dic_table[object]: ""})
                                     i += 1
+                                elif triple_generated and graph_output:
+                                    output_file_descriptor.write(triple)
                             else:
                                 if dic_table[predicate] not in g_triples:
                                     try:
@@ -8985,6 +9219,8 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                                     g_triples[dic_table[predicate]].update(
                                         {dic_table[subject] + "_" + dic_table[object]: ""})
                                     i += 1
+                                elif triple_generated and graph_output:
+                                    output_file_descriptor.write(triple)
                         else:
                             try:
                                 output_file_descriptor.write(triple)
@@ -9010,48 +9246,55 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                             else:
                                 triple = triple[:-2] + " <" + graph + ">.\n"
                                 dictionary_table_update("<" + graph + ">")
-                        if duplicate == "yes":
-                            if predicate in general_predicates:
-                                if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
-                                    try:
-                                        output_file_descriptor.write(triple)
-                                    except:
-                                        output_file_descriptor.write(triple.encode("utf-8"))
-                                    g_triples.update({dic_table[predicate + "_" + predicate_object_map.object_map.value]: {
-                                        dic_table[subject] + "_" + dic_table[obj]: ""}})
-                                    i += 1
-                                elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
-                                    dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
-                                    try:
-                                        output_file_descriptor.write(triple)
-                                    except:
-                                        output_file_descriptor.write(triple.encode("utf-8"))
-                                    g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
-                                        {dic_table[subject] + "_" + dic_table[obj]: ""})
-                                    i += 1
+                        triple_generated = False
+                        if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):
+                            if duplicate == "yes":
+                                if predicate in general_predicates:
+                                    if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
+                                        try:
+                                            output_file_descriptor.write(triple)
+                                        except:
+                                            output_file_descriptor.write(triple.encode("utf-8"))
+                                        g_triples.update({dic_table[predicate + "_" + predicate_object_map.object_map.value]: {
+                                            dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                        i += 1
+                                        triple_generated = True
+                                    elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
+                                        dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
+                                        try:
+                                            output_file_descriptor.write(triple)
+                                        except:
+                                            output_file_descriptor.write(triple.encode("utf-8"))
+                                        g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
+                                            {dic_table[subject] + "_" + dic_table[obj]: ""})
+                                        i += 1
+                                        triple_generated = True
+                                else:
+                                    if dic_table[predicate] not in g_triples:
+                                        try:
+                                            output_file_descriptor.write(triple)
+                                        except:
+                                            output_file_descriptor.write(triple.encode("utf-8"))
+                                        g_triples.update(
+                                            {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                        i += 1
+                                        triple_generated = True
+                                    elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[dic_table[predicate]]:
+                                        try:
+                                            output_file_descriptor.write(triple)
+                                        except:
+                                            output_file_descriptor.write(triple.encode("utf-8"))
+                                        g_triples[dic_table[predicate]].update({dic_table[subject] + "_" + dic_table[obj]: ""})
+                                        i += 1
+                                        triple_generated = True
                             else:
-                                if dic_table[predicate] not in g_triples:
-                                    try:
-                                        output_file_descriptor.write(triple)
-                                    except:
-                                        output_file_descriptor.write(triple.encode("utf-8"))
-                                    g_triples.update(
-                                        {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
-                                    i += 1
-                                elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[dic_table[predicate]]:
-                                    try:
-                                        output_file_descriptor.write(triple)
-                                    except:
-                                        output_file_descriptor.write(triple.encode("utf-8"))
-                                    g_triples[dic_table[predicate]].update({dic_table[subject] + "_" + dic_table[obj]: ""})
-                                    i += 1
-                        else:
-                            try:
-                                output_file_descriptor.write(triple)
-                            except:
-                                output_file_descriptor.write(triple.encode("utf-8"))
-                            i += 1
+                                try:
+                                    output_file_descriptor.write(triple)
+                                except:
+                                    output_file_descriptor.write(triple.encode("utf-8"))
+                                i += 1
                     if predicate[1:-1] in predicate_object_map.graph:
+                        graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                         triple = subject + " " + predicate + " " + obj + ".\n"
                         if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
                                 predicate_object_map.graph[predicate[1:-1]]:
@@ -9086,6 +9329,8 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                                             dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                             {dic_table[subject] + "_" + dic_table[obj]: ""})
                                         i += 1
+                                    elif triple_generated and graph_output:
+                                        output_file_descriptor.write(triple)
                                 else:
                                     if dic_table[predicate] not in g_triples:
                                         try:
@@ -9103,6 +9348,8 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                                         g_triples[dic_table[predicate]].update(
                                             {dic_table[subject] + "_" + dic_table[obj]: ""})
                                         i += 1
+                                    elif triple_generated and graph_output:
+                                        output_file_descriptor.write(triple)
                             else:
                                 try:
                                     output_file_descriptor.write(triple)
@@ -9563,7 +9810,7 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                     else:
                         object = object.lower() + "^^<http://www.w3.org/2001/XMLSchema#boolean>"
                 elif is_convertible_to_double(object[1:-1]):
-                    object += "^^<http://www.w3.org/2001/XMLSchema#double>"
+                    object += "^^<http://www.w3.org/2001/XMLSchema#decimal>"
                 elif is_date(object[1:-1]):
                     object += "^^<http://www.w3.org/2001/XMLSchema#date>"
                 elif is_datetime(object[1:-1]):
@@ -9725,6 +9972,7 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
             object = None
 
         if is_current_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump):
+            graph_output = is_current_subject_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
             if predicate in general_predicates:
                 dictionary_table_update(predicate + "_" + predicate_object_map.object_map.value)
             else:
@@ -9744,47 +9992,54 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                         else:
                             triple = triple[:-2] + " <" + graph + ">.\n"
                             dictionary_table_update("<" + graph + ">")
-                    if duplicate == "yes":
-                        if predicate in general_predicates:
-                            if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
-                                try:
-                                    output_file_descriptor.write(triple)
-                                except:
-                                    output_file_descriptor.write(triple.encode("utf-8"))
-                                g_triples.update({dic_table[predicate + "_" + predicate_object_map.object_map.value]: {
-                                    dic_table[subject] + "_" + dic_table[object]: ""}})
-                                i += 1
-                            elif dic_table[subject] + "_" + dic_table[object] not in g_triples[
-                                dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
-                                try:
-                                    output_file_descriptor.write(triple)
-                                except:
-                                    output_file_descriptor.write(triple.encode("utf-8"))
-                                g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
-                                    {dic_table[subject] + "_" + dic_table[object]: ""})
-                                i += 1
+                    triple_generated = False
+                    if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):
+                        if duplicate == "yes":
+                            if predicate in general_predicates:
+                                if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
+                                    try:
+                                        output_file_descriptor.write(triple)
+                                    except:
+                                        output_file_descriptor.write(triple.encode("utf-8"))
+                                    g_triples.update({dic_table[predicate + "_" + predicate_object_map.object_map.value]: {
+                                        dic_table[subject] + "_" + dic_table[object]: ""}})
+                                    i += 1
+                                    triple_generated = True
+                                elif dic_table[subject] + "_" + dic_table[object] not in g_triples[
+                                    dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
+                                    try:
+                                        output_file_descriptor.write(triple)
+                                    except:
+                                        output_file_descriptor.write(triple.encode("utf-8"))
+                                    g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
+                                        {dic_table[subject] + "_" + dic_table[object]: ""})
+                                    i += 1
+                                    triple_generated = True
+                            else:
+                                if dic_table[predicate] not in g_triples:
+                                    try:
+                                        output_file_descriptor.write(triple)
+                                    except:
+                                        output_file_descriptor.write(triple.encode("utf-8"))
+                                    g_triples.update({dic_table[predicate]: {dic_table[subject] + "_" + dic_table[object]: ""}})
+                                    i += 1
+                                    triple_generated = True
+                                elif dic_table[subject] + "_" + dic_table[object] not in g_triples[dic_table[predicate]]:
+                                    try:
+                                        output_file_descriptor.write(triple)
+                                    except:
+                                        output_file_descriptor.write(triple.encode("utf-8"))
+                                    g_triples[dic_table[predicate]].update({dic_table[subject] + "_" + dic_table[object]: ""})
+                                    i += 1
+                                    triple_generated = True
                         else:
-                            if dic_table[predicate] not in g_triples:
-                                try:
-                                    output_file_descriptor.write(triple)
-                                except:
-                                    output_file_descriptor.write(triple.encode("utf-8"))
-                                g_triples.update({dic_table[predicate]: {dic_table[subject] + "_" + dic_table[object]: ""}})
-                                i += 1
-                            elif dic_table[subject] + "_" + dic_table[object] not in g_triples[dic_table[predicate]]:
-                                try:
-                                    output_file_descriptor.write(triple)
-                                except:
-                                    output_file_descriptor.write(triple.encode("utf-8"))
-                                g_triples[dic_table[predicate]].update({dic_table[subject] + "_" + dic_table[object]: ""})
-                                i += 1
-                    else:
-                        try:
-                            output_file_descriptor.write(triple)
-                        except:
-                            output_file_descriptor.write(triple.encode("utf-8"))
-                        i += 1
+                            try:
+                                output_file_descriptor.write(triple)
+                            except:
+                                output_file_descriptor.write(triple.encode("utf-8"))
+                            i += 1
                 if predicate[1:-1] in predicate_object_map.graph:
+                    graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                     triple = subject + " " + predicate + " " + object + ".\n"
                     if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
                             predicate_object_map.graph[predicate[1:-1]]:
@@ -9817,6 +10072,8 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                                     g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                         {dic_table[subject] + "_" + dic_table[object]: ""})
                                     i += 1
+                                elif triple_generated and graph_output:
+                                    output_file_descriptor.write(triple)
                             else:
                                 if dic_table[predicate] not in g_triples:
                                     try:
@@ -9834,6 +10091,8 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                                     g_triples[dic_table[predicate]].update(
                                         {dic_table[subject] + "_" + dic_table[object]: ""})
                                     i += 1
+                                elif triple_generated and graph_output:
+                                    output_file_descriptor.write(triple)
                         else:
                             try:
                                 output_file_descriptor.write(triple)
@@ -9858,48 +10117,55 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                             else:
                                 triple = triple[:-2] + " <" + graph + ">.\n"
                                 dictionary_table_update("<" + graph + ">")
-                        if duplicate == "yes":
-                            if predicate in general_predicates:
-                                if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
-                                    try:
-                                        output_file_descriptor.write(triple)
-                                    except:
-                                        output_file_descriptor.write(triple.encode("utf-8"))
-                                    g_triples.update({dic_table[predicate + "_" + predicate_object_map.object_map.value]: {
-                                        dic_table[subject] + "_" + dic_table[obj]: ""}})
-                                    i += 1
-                                elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
-                                    dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
-                                    try:
-                                        output_file_descriptor.write(triple)
-                                    except:
-                                        output_file_descriptor.write(triple.encode("utf-8"))
-                                    g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
-                                        {dic_table[subject] + "_" + dic_table[obj]: ""})
-                                    i += 1
+                        triple_generated = False
+                        if predicate[1:-1] not in predicate_object_map.graph or (graph != None and graph_output):
+                            if duplicate == "yes":
+                                if predicate in general_predicates:
+                                    if dic_table[predicate + "_" + predicate_object_map.object_map.value] not in g_triples:
+                                        try:
+                                            output_file_descriptor.write(triple)
+                                        except:
+                                            output_file_descriptor.write(triple.encode("utf-8"))
+                                        g_triples.update({dic_table[predicate + "_" + predicate_object_map.object_map.value]: {
+                                            dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                        i += 1
+                                        triple_generated = True
+                                    elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[
+                                        dic_table[predicate + "_" + predicate_object_map.object_map.value]]:
+                                        try:
+                                            output_file_descriptor.write(triple)
+                                        except:
+                                            output_file_descriptor.write(triple.encode("utf-8"))
+                                        g_triples[dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
+                                            {dic_table[subject] + "_" + dic_table[obj]: ""})
+                                        i += 1
+                                        triple_generated = True
+                                else:
+                                    if dic_table[predicate] not in g_triples:
+                                        try:
+                                            output_file_descriptor.write(triple)
+                                        except:
+                                            output_file_descriptor.write(triple.encode("utf-8"))
+                                        g_triples.update(
+                                            {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
+                                        i += 1
+                                        triple_generated = True
+                                    elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[dic_table[predicate]]:
+                                        try:
+                                            output_file_descriptor.write(triple)
+                                        except:
+                                            output_file_descriptor.write(triple.encode("utf-8"))
+                                        g_triples[dic_table[predicate]].update({dic_table[subject] + "_" + dic_table[obj]: ""})
+                                        i += 1
+                                        triple_generated = True
                             else:
-                                if dic_table[predicate] not in g_triples:
-                                    try:
-                                        output_file_descriptor.write(triple)
-                                    except:
-                                        output_file_descriptor.write(triple.encode("utf-8"))
-                                    g_triples.update(
-                                        {dic_table[predicate]: {dic_table[subject] + "_" + dic_table[obj]: ""}})
-                                    i += 1
-                                elif dic_table[subject] + "_" + dic_table[obj] not in g_triples[dic_table[predicate]]:
-                                    try:
-                                        output_file_descriptor.write(triple)
-                                    except:
-                                        output_file_descriptor.write(triple.encode("utf-8"))
-                                    g_triples[dic_table[predicate]].update({dic_table[subject] + "_" + dic_table[obj]: ""})
-                                    i += 1
-                        else:
-                            try:
-                                output_file_descriptor.write(triple)
-                            except:
-                                output_file_descriptor.write(triple.encode("utf-8"))
-                            i += 1
+                                try:
+                                    output_file_descriptor.write(triple)
+                                except:
+                                    output_file_descriptor.write(triple.encode("utf-8"))
+                                i += 1
                     if predicate[1:-1] in predicate_object_map.graph:
+                        graph_output = is_current_graph_output_valid(triples_map.triples_map_id,predicate_object_map,current_logical_dump,logical_dump)
                         triple = subject + " " + predicate + " " + obj + ".\n"
                         if predicate_object_map.graph[predicate[1:-1]] != None and "defaultGraph" not in \
                                 predicate_object_map.graph[predicate[1:-1]]:
@@ -9934,6 +10200,8 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                                             dic_table[predicate + "_" + predicate_object_map.object_map.value]].update(
                                             {dic_table[subject] + "_" + dic_table[obj]: ""})
                                         i += 1
+                                    elif triple_generated and graph_output:
+                                        output_file_descriptor.write(triple)
                                 else:
                                     if dic_table[predicate] not in g_triples:
                                         try:
@@ -9951,6 +10219,8 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                                         g_triples[dic_table[predicate]].update(
                                             {dic_table[subject] + "_" + dic_table[obj]: ""})
                                         i += 1
+                                    elif triple_generated and graph_output:
+                                        output_file_descriptor.write(triple)
                             else:
                                 try:
                                     output_file_descriptor.write(triple)
@@ -10004,6 +10274,15 @@ def semantify(config_path, log_path='error.log'):
         mapping_partitions = config["datasets"]["mapping_partitions"]
     else:
         mapping_partitions = "no"
+
+    global csv_empty
+    if "csv_empty" in config["datasets"]:
+        if config["datasets"]["csv_empty"].lower() == "true":
+            csv_empty = True
+        elif config["datasets"]["csv_empty"].lower() == "false":
+            csv_empty = False
+    else:
+        csv_empty = True
 
     enrichment = config["datasets"]["enrichment"]
 
@@ -10089,16 +10368,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -10159,7 +10444,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -10200,16 +10485,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -10270,7 +10561,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -10312,16 +10603,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -10382,7 +10679,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -10430,16 +10727,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                      logical_output_descriptor,
                                                                                                      data, True).result()
                                                                             current_logical_dump = ""
+                                                                        if duplicate == "yes":
+                                                                            predicate_list = release_PTT(
+                                                                                sorted_sources[source_type][source][triples_map],
+                                                                                predicate_list)
                                                                         g_triples = temp_generated
                                                                         temp_generated = {}
                                                                         dump_format = ""
                                                                         if dump_output in dump_serialization:
                                                                             dump_format = dump_serialization[dump_output]
                                                                         if "UTF-16" in dump_format:
-                                                                            with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                            with open(dump_output, "r") as infile:
                                                                                 content = infile.read()
-                                                                                with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                                with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                     outfile.write(content)
+                                                                            os.system("rm " + dump_output)
+                                                                            os.system("mv temp.txt " + dump_output)
                                                                         elif "jsonld" in dump_output:
                                                                             context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                             g = rdflib.Graph()
@@ -10500,7 +10803,7 @@ def semantify(config_path, log_path='error.log'):
                                                             if duplicate == "yes":
                                                                 predicate_list = release_PTT(
                                                                     sorted_sources[source_type][source][triples_map],
-                                                                    predicate_list)
+                                                                    predicate_list,True)
                                                             if mapping_partitions == "yes":
                                                                 generated_subjects = release_subjects(
                                                                     sorted_sources[source_type][source][triples_map],
@@ -10544,16 +10847,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                          logical_output_descriptor,
                                                                                                          data, True).result()
                                                                                 current_logical_dump = ""
+                                                                            if duplicate == "yes":
+                                                                                predicate_list = release_PTT(
+                                                                                    sorted_sources[source_type][source][triples_map],
+                                                                                    predicate_list)
                                                                             g_triples = temp_generated
                                                                             temp_generated = {}
                                                                             dump_format = ""
                                                                             if dump_output in dump_serialization:
                                                                                 dump_format = dump_serialization[dump_output]
                                                                             if "UTF-16" in dump_format:
-                                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                                with open(dump_output, "r") as infile:
                                                                                     content = infile.read()
-                                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                         outfile.write(content)
+                                                                                os.system("rm " + dump_output)
+                                                                                os.system("mv temp.txt " + dump_output)
                                                                             elif "jsonld" in dump_output:
                                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                                 g = rdflib.Graph()
@@ -10614,7 +10923,7 @@ def semantify(config_path, log_path='error.log'):
                                                                 if duplicate == "yes":
                                                                     predicate_list = release_PTT(
                                                                         sorted_sources[source_type][source][triples_map],
-                                                                        predicate_list)
+                                                                        predicate_list,True)
                                                                 if mapping_partitions == "yes":
                                                                     generated_subjects = release_subjects(
                                                                         sorted_sources[source_type][source][triples_map],
@@ -10704,16 +11013,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                          sorted_sources[source_type][source][
                                                                                              triples_map].iterator).result()
                                                                 current_logical_dump = ""
+                                                            if duplicate == "yes":
+                                                                predicate_list = release_PTT(
+                                                                    sorted_sources[source_type][source][triples_map],
+                                                                    predicate_list)
                                                             g_triples = temp_generated
                                                             temp_generated = {}
                                                             dump_format = ""
                                                             if dump_output in dump_serialization:
                                                                 dump_format = dump_serialization[dump_output]
                                                             if "UTF-16" in dump_format:
-                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                with open(dump_output, "r") as infile:
                                                                     content = infile.read()
-                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                         outfile.write(content)
+                                                                os.system("rm " + dump_output)
+                                                                os.system("mv temp.txt " + dump_output)
                                                             elif "jsonld" in dump_output:
                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                 g = rdflib.Graph()
@@ -10774,7 +11089,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -10805,16 +11120,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              triples_map], triples_map_list,
                                                                                          logical_output_descriptor).result()
                                                                 current_logical_dump = ""
+                                                            if duplicate == "yes":
+                                                                predicate_list = release_PTT(
+                                                                    sorted_sources[source_type][source][triples_map],
+                                                                    predicate_list)
                                                             g_triples = temp_generated
                                                             temp_generated = {}
                                                             dump_format = ""
                                                             if dump_output in dump_serialization:
                                                                 dump_format = dump_serialization[dump_output]
                                                             if "UTF-16" in dump_format:
-                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                with open(dump_output, "r") as infile:
                                                                     content = infile.read()
-                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                         outfile.write(content)
+                                                                os.system("rm " + dump_output)
+                                                                os.system("mv temp.txt " + dump_output)
                                                             elif "jsonld" in dump_output:
                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                 g = rdflib.Graph()
@@ -10873,7 +11194,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -10911,16 +11232,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                  logical_output_descriptor,
                                                                                                  data, True).result()
                                                                 current_logical_dump = ""
+                                                            if duplicate == "yes":
+                                                                predicate_list = release_PTT(
+                                                                    sorted_sources[source_type][source][triples_map],
+                                                                    predicate_list)
                                                             g_triples = temp_generated
                                                             temp_generated = {}
                                                             dump_format = ""
                                                             if dump_output in dump_serialization:
                                                                 dump_format = dump_serialization[dump_output]
                                                             if "UTF-16" in dump_format:
-                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                with open(dump_output, "r") as infile:
                                                                     content = infile.read()
-                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                         outfile.write(content)
+                                                                os.system("rm " + dump_output)
+                                                                os.system("mv temp.txt " + dump_output)
                                                             elif "jsonld" in dump_output:
                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                 g = rdflib.Graph()
@@ -10981,7 +11308,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -11029,16 +11356,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -11099,7 +11432,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -11140,16 +11473,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -11210,7 +11549,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -11252,16 +11591,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -11322,7 +11667,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -11369,16 +11714,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                      logical_output_descriptor,
                                                                                                      data, True).result()
                                                                             current_logical_dump = ""
+                                                                        if duplicate == "yes":
+                                                                            predicate_list = release_PTT(
+                                                                                sorted_sources[source_type][source][triples_map],
+                                                                                predicate_list)
                                                                         g_triples = temp_generated
                                                                         temp_generated = {}
                                                                         dump_format = ""
                                                                         if dump_output in dump_serialization:
                                                                             dump_format = dump_serialization[dump_output]
                                                                         if "UTF-16" in dump_format:
-                                                                            with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                            with open(dump_output, "r") as infile:
                                                                                 content = infile.read()
-                                                                                with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                                with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                     outfile.write(content)
+                                                                            os.system("rm " + dump_output)
+                                                                            os.system("mv temp.txt " + dump_output)
                                                                         elif "jsonld" in dump_output:
                                                                             context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                             g = rdflib.Graph()
@@ -11439,7 +11790,7 @@ def semantify(config_path, log_path='error.log'):
                                                             if duplicate == "yes":
                                                                 predicate_list = release_PTT(
                                                                     sorted_sources[source_type][source][triples_map],
-                                                                    predicate_list)
+                                                                    predicate_list,True)
                                                             if mapping_partitions == "yes":
                                                                 generated_subjects = release_subjects(
                                                                     sorted_sources[source_type][source][triples_map],
@@ -11483,16 +11834,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                          logical_output_descriptor,
                                                                                                          data, True).result()
                                                                                 current_logical_dump = ""
+                                                                            if duplicate == "yes":
+                                                                                predicate_list = release_PTT(
+                                                                                    sorted_sources[source_type][source][triples_map],
+                                                                                    predicate_list)
                                                                             g_triples = temp_generated
                                                                             temp_generated = {}
                                                                             dump_format = ""
                                                                             if dump_output in dump_serialization:
                                                                                 dump_format = dump_serialization[dump_output]
                                                                             if "UTF-16" in dump_format:
-                                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                                with open(dump_output, "r") as infile:
                                                                                     content = infile.read()
-                                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                         outfile.write(content)
+                                                                                os.system("rm " + dump_output)
+                                                                                os.system("mv temp.txt " + dump_output)
                                                                             elif "jsonld" in dump_output:
                                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                                 g = rdflib.Graph()
@@ -11553,7 +11910,7 @@ def semantify(config_path, log_path='error.log'):
                                                                 if duplicate == "yes":
                                                                     predicate_list = release_PTT(
                                                                         sorted_sources[source_type][source][triples_map],
-                                                                        predicate_list)
+                                                                        predicate_list,True)
                                                                 if mapping_partitions == "yes":
                                                                     generated_subjects = release_subjects(
                                                                         sorted_sources[source_type][source][triples_map],
@@ -11643,16 +12000,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                          sorted_sources[source_type][source][
                                                                                              triples_map].iterator).result()
                                                                 current_logical_dump = ""
+                                                            if duplicate == "yes":
+                                                                predicate_list = release_PTT(
+                                                                    sorted_sources[source_type][source][triples_map],
+                                                                    predicate_list)
                                                             g_triples = temp_generated
                                                             temp_generated = {}
                                                             dump_format = ""
                                                             if dump_output in dump_serialization:
                                                                 dump_format = dump_serialization[dump_output]
                                                             if "UTF-16" in dump_format:
-                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                with open(dump_output, "r") as infile:
                                                                     content = infile.read()
-                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                         outfile.write(content)
+                                                                os.system("rm " + dump_output)
+                                                                os.system("mv temp.txt " + dump_output)
                                                             elif "jsonld" in dump_output:
                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                 g = rdflib.Graph()
@@ -11713,7 +12076,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -11746,11 +12109,17 @@ def semantify(config_path, log_path='error.log'):
                                                                 current_logical_dump = ""
                                                             g_triples = temp_generated
                                                             temp_generated = {}
+                                                            if duplicate == "yes":
+                                                                predicate_list = release_PTT(
+                                                                    sorted_sources[source_type][source][triples_map],
+                                                                    predicate_list)
                                                             if "UTF-16" in dump_format:
-                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                with open(dump_output, "r") as infile:
                                                                     content = infile.read()
-                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                         outfile.write(content)
+                                                                os.system("rm " + dump_output)
+                                                                os.system("mv temp.txt " + dump_output)
                                                             elif "jsonld" in dump_output:
                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                 g = rdflib.Graph()
@@ -11809,7 +12178,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -11848,16 +12217,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                  logical_output_descriptor,
                                                                                                  data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -11918,7 +12293,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -12007,6 +12382,10 @@ def semantify(config_path, log_path='error.log'):
                                                                                                          "password"],
                                                                                                      config[dataset_i]["db"],
                                                                                                      predicate).result()
+                                                                    if duplicate == "yes":
+                                                                        predicate_list = release_PTT(
+                                                                            sorted_sources[source_type][source][triples_map],
+                                                                            predicate_list)
                                                                     current_logical_dump = ""
                                                                     cursor.execute(source)
                                                                     g_triples = temp_generated
@@ -12015,10 +12394,12 @@ def semantify(config_path, log_path='error.log'):
                                                                     if dump_output in dump_serialization:
                                                                         dump_format = dump_serialization[dump_output]
                                                                     if "UTF-16" in dump_format:
-                                                                        with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                        with open(dump_output, "r") as infile:
                                                                             content = infile.read()
-                                                                            with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                            with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                 outfile.write(content)
+                                                                        os.system("rm " + dump_output)
+                                                                        os.system("mv temp.txt " + dump_output)
                                                                     elif "jsonld" in dump_output:
                                                                         context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                         g = rdflib.Graph()
@@ -12111,6 +12492,10 @@ def semantify(config_path, log_path='error.log'):
                                                                                                      config[dataset_i][
                                                                                                          "password"], "None",
                                                                                                      predicate).result()
+                                                                    if duplicate == "yes":
+                                                                        predicate_list = release_PTT(
+                                                                            sorted_sources[source_type][source][triples_map],
+                                                                            predicate_list)
                                                                     current_logical_dump = ""
                                                                     cursor.execute(source)
                                                                     g_triples = temp_generated
@@ -12119,10 +12504,12 @@ def semantify(config_path, log_path='error.log'):
                                                                     if dump_output in dump_serialization:
                                                                         dump_format = dump_serialization[dump_output]
                                                                     if "UTF-16" in dump_format:
-                                                                        with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                        with open(dump_output, "r") as infile:
                                                                             content = infile.read()
-                                                                            with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                            with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                 outfile.write(content)
+                                                                        os.system("rm " + dump_output)
+                                                                        os.system("mv temp.txt " + dump_output)
                                                                     elif "jsonld" in dump_output:
                                                                         context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                         g = rdflib.Graph()
@@ -12216,6 +12603,10 @@ def semantify(config_path, log_path='error.log'):
                                                                                                          "password"],
                                                                                                      config[dataset_i]["db"],
                                                                                                      predicate).result()
+                                                                        if duplicate == "yes":
+                                                                            predicate_list = release_PTT(
+                                                                                sorted_sources[source_type][source][triples_map],
+                                                                                predicate_list,dump_output)
                                                                         current_logical_dump = ""
                                                                         g_triples = temp_generated
                                                                         temp_generated = {}
@@ -12223,10 +12614,12 @@ def semantify(config_path, log_path='error.log'):
                                                                         if dump_output in dump_serialization:
                                                                             dump_format = dump_serialization[dump_output]
                                                                         if "UTF-16" in dump_format:
-                                                                            with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                            with open(dump_output, "r") as infile:
                                                                                 content = infile.read()
-                                                                                with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                                with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                     outfile.write(content)
+                                                                            os.system("rm " + dump_output)
+                                                                            os.system("mv temp.txt " + dump_output)
                                                                         elif "jsonld" in dump_output:
                                                                             context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                             g = rdflib.Graph()
@@ -12319,16 +12712,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                          "password"], "None",
                                                                                                      predicate).result()
                                                                         current_logical_dump = ""
+                                                                    if duplicate == "yes":
+                                                                        predicate_list = release_PTT(
+                                                                            sorted_sources[source_type][source][triples_map],
+                                                                            predicate_list)
                                                                     g_triples = temp_generated
                                                                     temp_generated = {}
                                                                     dump_format = ""
                                                                     if dump_output in dump_serialization:
                                                                         dump_format = dump_serialization[dump_output]
                                                                     if "UTF-16" in dump_format:
-                                                                        with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                        with open(dump_output, "r") as infile:
                                                                             content = infile.read()
-                                                                            with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                            with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                 outfile.write(content)
+                                                                        os.system("rm " + dump_output)
+                                                                        os.system("mv temp.txt " + dump_output)
                                                                     elif "jsonld" in dump_output:
                                                                         context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                         g = rdflib.Graph()
@@ -12398,7 +12797,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -12461,6 +12860,10 @@ def semantify(config_path, log_path='error.log'):
                                                                                                  config[dataset_i]["db"],
                                                                                                  config[dataset_i]["host"],
                                                                                                  predicate).result()
+                                                                    if duplicate == "yes":
+                                                                        predicate_list = release_PTT(
+                                                                            sorted_sources[source_type][source][triples_map],
+                                                                            predicate_list)
                                                                     cursor.execute(source)
                                                                     current_logical_dump = ""
                                                                     g_triples = temp_generated
@@ -12469,10 +12872,12 @@ def semantify(config_path, log_path='error.log'):
                                                                     if dump_output in dump_serialization:
                                                                         dump_format = dump_serialization[dump_output]
                                                                     if "UTF-16" in dump_format:
-                                                                        with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                        with open(dump_output, "r") as infile:
                                                                             content = infile.read()
-                                                                            with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                            with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                 outfile.write(content)
+                                                                        os.system("rm " + dump_output)
+                                                                        os.system("mv temp.txt " + dump_output)
                                                                     elif "jsonld" in dump_output:
                                                                         context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                         g = rdflib.Graph()
@@ -12559,16 +12964,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                              config[dataset_i]["host"],
                                                                                                              predicate).result()
                                                                         current_logical_dump = ""
+                                                                    if duplicate == "yes":
+                                                                        predicate_list = release_PTT(
+                                                                            sorted_sources[source_type][source][triples_map],
+                                                                            predicate_list)
                                                                     g_triples = temp_generated
                                                                     temp_generated = {}
                                                                     dump_format = ""
                                                                     if dump_output in dump_serialization:
                                                                         dump_format = dump_serialization[dump_output]
                                                                     if "UTF-16" in dump_format:
-                                                                        with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                        with open(dump_output, "r") as infile:
                                                                             content = infile.read()
-                                                                            with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                            with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                 outfile.write(content)
+                                                                        os.system("rm " + dump_output)
+                                                                        os.system("mv temp.txt " + dump_output)
                                                                     elif "jsonld" in dump_output:
                                                                         context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                         g = rdflib.Graph()
@@ -12635,7 +13046,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -12712,16 +13123,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                         current_logical_dump = ""
+                                                                    if duplicate == "yes":
+                                                                        predicate_list = release_PTT(
+                                                                            sorted_sources[source_type][source][triples_map],
+                                                                            predicate_list)
                                                                     g_triples = temp_generated
                                                                     temp_generated = {}
                                                                     dump_format = ""
                                                                     if dump_output in dump_serialization:
                                                                         dump_format = dump_serialization[dump_output]
                                                                     if "UTF-16" in dump_format:
-                                                                        with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                        with open(dump_output, "r") as infile:
                                                                             content = infile.read()
-                                                                            with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                            with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                 outfile.write(content)
+                                                                        os.system("rm " + dump_output)
+                                                                        os.system("mv temp.txt " + dump_output)
                                                                     elif "jsonld" in dump_output:
                                                                         context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                         g = rdflib.Graph()
@@ -12782,7 +13199,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -12823,16 +13240,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                         current_logical_dump = ""
+                                                                    if duplicate == "yes":
+                                                                        predicate_list = release_PTT(
+                                                                            sorted_sources[source_type][source][triples_map],
+                                                                            predicate_list)
                                                                     g_triples = temp_generated
                                                                     temp_generated = {}
                                                                     dump_format = ""
                                                                     if dump_output in dump_serialization:
                                                                         dump_format = dump_serialization[dump_output]
                                                                     if "UTF-16" in dump_format:
-                                                                        with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                        with open(dump_output, "r") as infile:
                                                                             content = infile.read()
-                                                                            with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                            with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                 outfile.write(content)
+                                                                        os.system("rm " + dump_output)
+                                                                        os.system("mv temp.txt " + dump_output)
                                                                     elif "jsonld" in dump_output:
                                                                         context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                         g = rdflib.Graph()
@@ -12893,7 +13316,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -12935,16 +13358,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -13005,7 +13434,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -13044,16 +13473,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                      logical_output_descriptor,
                                                                                                      data, True).result()
                                                                             current_logical_dump = ""
+                                                                        if duplicate == "yes":
+                                                                            predicate_list = release_PTT(
+                                                                                sorted_sources[source_type][source][triples_map],
+                                                                                predicate_list)
                                                                         g_triples = temp_generated
                                                                         temp_generated = {}
                                                                         dump_format = ""
                                                                         if dump_output in dump_serialization:
                                                                             dump_format = dump_serialization[dump_output]
                                                                         if "UTF-16" in dump_format:
-                                                                            with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                            with open(dump_output, "r") as infile:
                                                                                 content = infile.read()
-                                                                                with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                                with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                     outfile.write(content)
+                                                                            os.system("rm " + dump_output)
+                                                                            os.system("mv temp.txt " + dump_output)
                                                                         elif "jsonld" in dump_output:
                                                                             context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                             g = rdflib.Graph()
@@ -13114,7 +13549,7 @@ def semantify(config_path, log_path='error.log'):
                                                             if duplicate == "yes":
                                                                 predicate_list = release_PTT(
                                                                     sorted_sources[source_type][source][triples_map],
-                                                                    predicate_list)
+                                                                    predicate_list,True)
                                                             if mapping_partitions == "yes":
                                                                 generated_subjects = release_subjects(
                                                                     sorted_sources[source_type][source][triples_map],
@@ -13149,16 +13584,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                          logical_output_descriptor,
                                                                                                          data, True).result()
                                                                                 current_logical_dump = ""
+                                                                            if duplicate == "yes":
+                                                                                predicate_list = release_PTT(
+                                                                                    sorted_sources[source_type][source][triples_map],
+                                                                                    predicate_list)
                                                                             g_triples = temp_generated
                                                                             temp_generated = {}
                                                                             dump_format = ""
                                                                             if dump_output in dump_serialization:
                                                                                 dump_format = dump_serialization[dump_output]
                                                                             if "UTF-16" in dump_format:
-                                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                                with open(dump_output, "r") as infile:
                                                                                     content = infile.read()
-                                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                         outfile.write(content)
+                                                                                os.system("rm " + dump_output)
+                                                                                os.system("mv temp.txt " + dump_output)
                                                                             elif "jsonld" in dump_output:
                                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                                 g = rdflib.Graph()
@@ -13219,7 +13660,7 @@ def semantify(config_path, log_path='error.log'):
                                                                 if duplicate == "yes":
                                                                     predicate_list = release_PTT(
                                                                         sorted_sources[source_type][source][triples_map],
-                                                                        predicate_list)
+                                                                        predicate_list,True)
                                                                 if mapping_partitions == "yes":
                                                                     generated_subjects = release_subjects(
                                                                         sorted_sources[source_type][source][triples_map],
@@ -13309,16 +13750,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                          sorted_sources[source_type][source][
                                                                                              triples_map].iterator).result()
                                                                 current_logical_dump = ""
+                                                            if duplicate == "yes":
+                                                                predicate_list = release_PTT(
+                                                                    sorted_sources[source_type][source][triples_map],
+                                                                    predicate_list)
                                                             g_triples = temp_generated
                                                             temp_generated = {}
                                                             dump_format = ""
                                                             if dump_output in dump_serialization:
                                                                 dump_format = dump_serialization[dump_output]
                                                             if "UTF-16" in dump_format:
-                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                with open(dump_output, "r") as infile:
                                                                     content = infile.read()
-                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                         outfile.write(content)
+                                                                os.system("rm " + dump_output)
+                                                                os.system("mv temp.txt " + dump_output)
                                                             elif "jsonld" in dump_output:
                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                 g = rdflib.Graph()
@@ -13379,7 +13826,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -13410,16 +13857,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              triples_map], triples_map_list,
                                                                                          logical_output_descriptor).result()
                                                                 current_logical_dump = ""
+                                                            if duplicate == "yes":
+                                                                predicate_list = release_PTT(
+                                                                    sorted_sources[source_type][source][triples_map],
+                                                                    predicate_list)
                                                             g_triples = temp_generated
                                                             temp_generated = {}
                                                             dump_format = ""
                                                             if dump_output in dump_serialization:
                                                                 dump_format = dump_serialization[dump_output]
                                                             if "UTF-16" in dump_format:
-                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                with open(dump_output, "r") as infile:
                                                                     content = infile.read()
-                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                         outfile.write(content)
+                                                                os.system("rm " + dump_output)
+                                                                os.system("mv temp.txt " + dump_output)
                                                             elif "jsonld" in dump_output:
                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                 g = rdflib.Graph()
@@ -13478,7 +13931,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -13518,16 +13971,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                  logical_output_descriptor,
                                                                                                  data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -13588,7 +14047,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -13636,16 +14095,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -13706,7 +14171,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -13747,16 +14212,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -13817,7 +14288,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -13859,16 +14330,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              logical_output_descriptor,
                                                                                              data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -13929,7 +14406,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -13968,16 +14445,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                      logical_output_descriptor,
                                                                                                      data, True).result()
                                                                             current_logical_dump = ""
+                                                                        if duplicate == "yes":
+                                                                            predicate_list = release_PTT(
+                                                                                sorted_sources[source_type][source][triples_map],
+                                                                                predicate_list)
                                                                         g_triples = temp_generated
                                                                         temp_generated = {}
                                                                         dump_format = ""
                                                                         if dump_output in dump_serialization:
                                                                             dump_format = dump_serialization[dump_output]
                                                                         if "UTF-16" in dump_format:
-                                                                            with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                            with open(dump_output, "r") as infile:
                                                                                 content = infile.read()
-                                                                                with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                                with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                     outfile.write(content)
+                                                                            os.system("rm " + dump_output)
+                                                                            os.system("mv temp.txt " + dump_output)
                                                                         elif "jsonld" in dump_output:
                                                                             context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                             g = rdflib.Graph()
@@ -14038,7 +14521,7 @@ def semantify(config_path, log_path='error.log'):
                                                             if duplicate == "yes":
                                                                 predicate_list = release_PTT(
                                                                     sorted_sources[source_type][source][triples_map],
-                                                                    predicate_list)
+                                                                    predicate_list,True)
                                                             if mapping_partitions == "yes":
                                                                 generated_subjects = release_subjects(
                                                                     sorted_sources[source_type][source][triples_map],
@@ -14073,16 +14556,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                          logical_output_descriptor,
                                                                                                          data, True).result()
                                                                                 current_logical_dump = ""
+                                                                            if duplicate == "yes":
+                                                                                predicate_list = release_PTT(
+                                                                                    sorted_sources[source_type][source][triples_map],
+                                                                                    predicate_list)
                                                                             g_triples = temp_generated
                                                                             temp_generated = {}
                                                                             dump_format = ""
                                                                             if dump_output in dump_serialization:
                                                                                 dump_format = dump_serialization[dump_output]
                                                                             if "UTF-16" in dump_format:
-                                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                                with open(dump_output, "r") as infile:
                                                                                     content = infile.read()
-                                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                                         outfile.write(content)
+                                                                                os.system("rm " + dump_output)
+                                                                                os.system("mv temp.txt " + dump_output)
                                                                             elif "jsonld" in dump_output:
                                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                                 g = rdflib.Graph()
@@ -14143,7 +14632,7 @@ def semantify(config_path, log_path='error.log'):
                                                                 if duplicate == "yes":
                                                                     predicate_list = release_PTT(
                                                                         sorted_sources[source_type][source][triples_map],
-                                                                        predicate_list)
+                                                                        predicate_list,True)
                                                                 if mapping_partitions == "yes":
                                                                     generated_subjects = release_subjects(
                                                                         sorted_sources[source_type][source][triples_map],
@@ -14233,16 +14722,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                          sorted_sources[source_type][source][
                                                                                              triples_map].iterator).result()
                                                                 current_logical_dump = ""
+                                                            if duplicate == "yes":
+                                                                predicate_list = release_PTT(
+                                                                    sorted_sources[source_type][source][triples_map],
+                                                                    predicate_list)
                                                             g_triples = temp_generated
                                                             temp_generated = {}
                                                             dump_format = ""
                                                             if dump_output in dump_serialization:
                                                                 dump_format = dump_serialization[dump_output]
                                                             if "UTF-16" in dump_format:
-                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                with open(dump_output, "r") as infile:
                                                                     content = infile.read()
-                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                         outfile.write(content)
+                                                                os.system("rm " + dump_output)
+                                                                os.system("mv temp.txt " + dump_output)
                                                             elif "jsonld" in dump_output:
                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                 g = rdflib.Graph()
@@ -14303,7 +14798,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -14334,16 +14829,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                              triples_map], triples_map_list,
                                                                                          logical_output_descriptor).result()
                                                                 current_logical_dump = ""
+                                                            if duplicate == "yes":
+                                                                predicate_list = release_PTT(
+                                                                    sorted_sources[source_type][source][triples_map],
+                                                                    predicate_list)
                                                             g_triples = temp_generated
                                                             temp_generated = {}
                                                             dump_format = ""
                                                             if dump_output in dump_serialization:
                                                                 dump_format = dump_serialization[dump_output]
                                                             if "UTF-16" in dump_format:
-                                                                with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                with open(dump_output, "r") as infile:
                                                                     content = infile.read()
-                                                                    with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                    with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                         outfile.write(content)
+                                                                os.system("rm " + dump_output)
+                                                                os.system("mv temp.txt " + dump_output)
                                                             elif "jsonld" in dump_output:
                                                                 context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                 g = rdflib.Graph()
@@ -14402,7 +14903,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -14441,16 +14942,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                  logical_output_descriptor,
                                                                                                  data, True).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -14511,7 +15018,7 @@ def semantify(config_path, log_path='error.log'):
                                                     if duplicate == "yes":
                                                         predicate_list = release_PTT(
                                                             sorted_sources[source_type][source][triples_map],
-                                                            predicate_list)
+                                                            predicate_list,True)
                                                     if mapping_partitions == "yes":
                                                         generated_subjects = release_subjects(
                                                             sorted_sources[source_type][source][triples_map],
@@ -14616,6 +15123,10 @@ def semantify(config_path, log_path='error.log'):
                                                                                                              config[dataset_i][
                                                                                                                  "password"], "None",
                                                                                                              predicate).result()
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 current_logical_dump = ""
                                                                 cursor.execute(source)
                                                                 g_triples = temp_generated
@@ -14624,10 +15135,12 @@ def semantify(config_path, log_path='error.log'):
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -14754,16 +15267,22 @@ def semantify(config_path, log_path='error.log'):
                                                                                                                  "password"], "None",
                                                                                                              predicate).result()
                                                                     current_logical_dump = ""
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
                                                                 dump_format = ""
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -14851,7 +15370,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],
@@ -14915,6 +15434,10 @@ def semantify(config_path, log_path='error.log'):
                                                                                                          config[dataset_i]["db"],
                                                                                                          config[dataset_i]["host"],
                                                                                                          predicate).result()
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 current_logical_dump = ""
                                                                 cursor.execute(source)
                                                                 g_triples = temp_generated
@@ -14923,10 +15446,12 @@ def semantify(config_path, log_path='error.log'):
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -15012,6 +15537,10 @@ def semantify(config_path, log_path='error.log'):
                                                                                                          config[dataset_i]["db"],
                                                                                                          config[dataset_i]["host"],
                                                                                                          predicate).result()
+                                                                if duplicate == "yes":
+                                                                    predicate_list = release_PTT(
+                                                                        sorted_sources[source_type][source][triples_map],
+                                                                        predicate_list)
                                                                 current_logical_dump = ""
                                                                 g_triples = temp_generated
                                                                 temp_generated = {}
@@ -15019,10 +15548,12 @@ def semantify(config_path, log_path='error.log'):
                                                                 if dump_output in dump_serialization:
                                                                     dump_format = dump_serialization[dump_output]
                                                                 if "UTF-16" in dump_format:
-                                                                    with open(dump_output, "r", encoding="utf-8") as infile:
+                                                                    with open(dump_output, "r") as infile:
                                                                         content = infile.read()
-                                                                        with open(dump_output, "w", encoding="utf-16") as outfile:
+                                                                        with open("temp.txt", "w", encoding="utf-16") as outfile:
                                                                             outfile.write(content)
+                                                                    os.system("rm " + dump_output)
+                                                                    os.system("mv temp.txt " + dump_output)
                                                                 elif "jsonld" in dump_output:
                                                                     context = extract_prefixes_from_ttl(config[dataset_i]["mapping"])
                                                                     g = rdflib.Graph()
@@ -15089,7 +15620,7 @@ def semantify(config_path, log_path='error.log'):
                                                 if duplicate == "yes":
                                                     predicate_list = release_PTT(
                                                         sorted_sources[source_type][source][triples_map],
-                                                        predicate_list)
+                                                        predicate_list,True)
                                                 if mapping_partitions == "yes":
                                                     generated_subjects = release_subjects(
                                                         sorted_sources[source_type][source][triples_map],

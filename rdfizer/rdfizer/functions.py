@@ -66,13 +66,17 @@ def is_convertible_to_int(s):
 def generate_rdfjson(graph):
 	json_data = {}
 	for subj, pred, obj in graph:
+		if "<" == obj[0] and ">" == obj[len(obj)-1]:
+			type = "iri"
+		else:
+			type = "literal"
 		if subj not in json_data:
-			json_data[subj] = {pred:[{"value":obj}]}
+			json_data[subj] = {pred:[{"value":obj,"type":type}]}
 		else:
 			if pred not in json_data[subj]:
-				json_data[subj][pred] = [{"value":obj}]
+				json_data[subj][pred] = [{"value":obj,"type":type}]
 			else:
-				json_data[subj][pred].append({"value":obj})
+				json_data[subj][pred].append({"value":obj,"type":type})
 	return json_data
 
 
@@ -97,6 +101,35 @@ def is_repeat_output(current_output,output_list):
 					return ""
 	return ""
 
+def is_current_graph_output_valid(triples_map_id,po_map,current_output,output_list):
+	if triples_map_id in output_list:
+		if po_map.object_map.datatype != None:
+			if po_map.object_map.value + "_" + po_map.object_map.datatype in output_list[triples_map_id][current_output]:
+				return True
+		elif po_map.object_map.datatype_map != None:
+			if po_map.object_map.value + "_" + po_map.object_map.datatype_map in output_list[triples_map_id][current_output]:
+				return True
+		if po_map.predicate_map.value in po_map.graph:
+			for possible_output in output_list[triples_map_id]:
+				if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][possible_output]\
+				and output_list[triples_map_id][current_output] == "subject":
+					return False
+	else:
+		return True
+
+def is_current_subject_output_valid(triples_map_id,po_map,current_output,output_list):
+	if triples_map_id in output_list:
+		if po_map.predicate_map.value in po_map.graph:
+			if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][current_output]:
+				for possible_output in output_list[triples_map_id]:
+					if output_list[triples_map_id][possible_output] == "subject":
+						return False
+			return True
+		else:
+			return True
+	else:
+		return True
+
 def is_current_output_valid(triples_map_id,po_map,current_output,output_list):
 	if current_output == "":
 		if triples_map_id in output_list:
@@ -119,6 +152,9 @@ def is_current_output_valid(triples_map_id,po_map,current_output,output_list):
 					return False
 				elif po_map.object_map.value in output_list[triples_map_id][possible_output]:
 					return False
+				elif po_map.predicate_map.value in po_map.graph:
+					if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][possible_output]:
+						return False
 			return True
 		else:
 			return True
@@ -130,29 +166,23 @@ def is_current_output_valid(triples_map_id,po_map,current_output,output_list):
 				elif po_map.object_map.datatype != None:
 					if po_map.object_map.value + "_" + po_map.object_map.datatype in output_list[triples_map_id][current_output]:
 						return True
-					else:
-						return False
 				elif po_map.object_map.datatype_map != None:
 					if po_map.object_map.value + "_" + po_map.object_map.datatype_map in output_list[triples_map_id][current_output]:
 						return True
-					else:
-						return False
 				elif po_map.object_map.language != None:
 					if po_map.object_map.value + "_" + po_map.object_map.language in output_list[triples_map_id][current_output]:
 						return True
-					else:
-						return False
 				elif po_map.object_map.language_map != None:
 					if po_map.object_map.value + "_" + po_map.object_map.language_map in output_list[triples_map_id][current_output]:
 						return True
-					else:
-						return False
 				elif po_map.predicate_map.value in output_list[triples_map_id][current_output]:
 					return True
 				elif po_map.object_map.value in  output_list[triples_map_id][current_output]:
 					return True
-				else:
-					return False
+				if po_map.predicate_map.value in po_map.graph:
+					if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][current_output]:
+						return True
+				return False
 			else:
 				return True
 		else:
@@ -1994,6 +2024,8 @@ def string_substitution(string, pattern, row, term, ignore, iterator):
 							new_string = new_string[:start] + row[match].strip().replace("\"", "'") + new_string[end:]
 							new_string = "\"" + new_string + "\"" if new_string[0] != "\"" and new_string[-1] != "\"" else new_string
 						else:
+							if row[match] == "":
+								return ""
 							return None
 					else:
 						return None
