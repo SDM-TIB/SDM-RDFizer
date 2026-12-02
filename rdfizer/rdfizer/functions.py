@@ -63,20 +63,27 @@ def is_convertible_to_int(s):
     except ValueError:
         return False
 
+def rdfjson_term(term):
+	"""The RDF/JSON object of an rdflib term: a uri, a bnode (_: label), or a literal
+	with its language tag or its datatype."""
+	if isinstance(term, rdflib.URIRef):
+		return {"type":"uri","value":str(term)}
+	if isinstance(term, rdflib.BNode):
+		return {"type":"bnode","value":"_:" + str(term)}
+	value = {"type":"literal","value":str(term)}
+	if term.language:
+		value["lang"] = term.language
+	elif term.datatype is not None:
+		value["datatype"] = str(term.datatype)
+	return value
+
 def generate_rdfjson(graph):
+	"""The RDF/JSON (https://www.w3.org/TR/rdf-json/) of an rdflib graph: subject, then
+	predicate, then the list of the objects."""
 	json_data = {}
 	for subj, pred, obj in graph:
-		if "http://" obj or "https://" obj:
-			type = "iri"
-		else:
-			type = "literal"
-		if subj not in json_data:
-			json_data[subj] = {pred:[{"value":obj,"type":type}]}
-		else:
-			if pred not in json_data[subj]:
-				json_data[subj][pred] = [{"value":obj,"type":type}]
-			else:
-				json_data[subj][pred].append({"value":obj,"type":type})
+		subject = "_:" + str(subj) if isinstance(subj, rdflib.BNode) else str(subj)
+		json_data.setdefault(subject, {}).setdefault(str(pred), []).append(rdfjson_term(obj))
 	return json_data
 
 
