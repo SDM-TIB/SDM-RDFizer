@@ -63,20 +63,27 @@ def is_convertible_to_int(s):
     except ValueError:
         return False
 
+def rdfjson_term(term):
+	"""The RDF/JSON object of an rdflib term: a uri, a bnode (_: label), or a literal
+	with its language tag or its datatype."""
+	if isinstance(term, rdflib.URIRef):
+		return {"type":"uri","value":str(term)}
+	if isinstance(term, rdflib.BNode):
+		return {"type":"bnode","value":"_:" + str(term)}
+	value = {"type":"literal","value":str(term)}
+	if term.language:
+		value["lang"] = term.language
+	elif term.datatype is not None:
+		value["datatype"] = str(term.datatype)
+	return value
+
 def generate_rdfjson(graph):
+	"""The RDF/JSON (https://www.w3.org/TR/rdf-json/) of an rdflib graph: subject, then
+	predicate, then the list of the objects."""
 	json_data = {}
 	for subj, pred, obj in graph:
-		if "http://" obj or "https://" obj:
-			type = "iri"
-		else:
-			type = "literal"
-		if subj not in json_data:
-			json_data[subj] = {pred:[{"value":obj,"type":type}]}
-		else:
-			if pred not in json_data[subj]:
-				json_data[subj][pred] = [{"value":obj,"type":type}]
-			else:
-				json_data[subj][pred].append({"value":obj,"type":type})
+		subject = "_:" + str(subj) if isinstance(subj, rdflib.BNode) else str(subj)
+		json_data.setdefault(subject, {}).setdefault(str(pred), []).append(rdfjson_term(obj))
 	return json_data
 
 
@@ -111,7 +118,7 @@ def is_current_graph_output_valid(triples_map_id,po_map,current_output,output_li
 				return True
 		if po_map.predicate_map.value in po_map.graph:
 			for possible_output in output_list[triples_map_id]:
-				if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][possible_output]\
+				if po_map.object_map.value + "_" + str(po_map.graph.get(po_map.predicate_map.value)) in output_list[triples_map_id][possible_output]\
 				and output_list[triples_map_id][current_output] == "subject":
 					return False
 	else:
@@ -120,7 +127,7 @@ def is_current_graph_output_valid(triples_map_id,po_map,current_output,output_li
 def is_current_subject_output_valid(triples_map_id,po_map,current_output,output_list):
 	if triples_map_id in output_list:
 		if po_map.predicate_map.value in po_map.graph:
-			if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][current_output]:
+			if po_map.object_map.value + "_" + str(po_map.graph.get(po_map.predicate_map.value)) in output_list[triples_map_id][current_output]:
 				for possible_output in output_list[triples_map_id]:
 					if output_list[triples_map_id][possible_output] == "subject":
 						return False
@@ -153,7 +160,7 @@ def is_current_output_valid(triples_map_id,po_map,current_output,output_list):
 				elif po_map.object_map.value in output_list[triples_map_id][possible_output]:
 					return False
 				elif po_map.predicate_map.value in po_map.graph:
-					if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][possible_output]:
+					if po_map.object_map.value + "_" + str(po_map.graph.get(po_map.predicate_map.value)) in output_list[triples_map_id][possible_output]:
 						return False
 			return True
 		else:
@@ -180,7 +187,7 @@ def is_current_output_valid(triples_map_id,po_map,current_output,output_list):
 				elif po_map.object_map.value in  output_list[triples_map_id][current_output]:
 					return True
 				if po_map.predicate_map.value in po_map.graph:
-					if po_map.object_map.value + "_" + str(po_map.graph[po_map.predicate_map.value]) in output_list[triples_map_id][current_output]:
+					if po_map.object_map.value + "_" + str(po_map.graph.get(po_map.predicate_map.value)) in output_list[triples_map_id][current_output]:
 						return True
 				return False
 			else:
