@@ -31,6 +31,8 @@ import logging
 from uuid import uuid4
 import pyodbc
 from urllib.parse import unquote
+from jsonpath_ng import parse
+from jsonpath_ng.exceptions import JsonPathParserError
 
 try:
     from triples_map import TriplesMap as tm
@@ -4326,7 +4328,7 @@ def semantify_xml(triples_map, triples_map_list, output_file_descriptor):
                         object = "\"" + predicate_object_map.object_map.value.split("@")[0] + "\"@" + predicate_object_map.object_map.value.split("@")[1]
                     else:
                         object = "\"" + predicate_object_map.object_map.value + "\""
-                    if ("true" in object or "false" in object) and "@" not in object:
+                    if "true" in object or "false" in object:
                         object += "^^<http://www.w3.org/2001/XMLSchema#boolean>"
                 if predicate_object_map.object_map.datatype != None:
                     object = "\"" + object[1:-1] + "\"" + "^^<{}>".format(predicate_object_map.object_map.datatype)
@@ -5037,6 +5039,11 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
     i = 0
     if iterator == "$[*]":
         iterator = "$.[*]"
+    try:
+        parse(iterator)
+    except JsonPathParserError:
+        print("Invalid JSONPath")
+        sys.exit(1)
     if iterator != "None" and iterator != "$.[*]" and iterator != "":
         new_iterator = ""
         temp_keys = iterator.split(".")
@@ -5523,7 +5530,7 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                         object = "\"" + predicate_object_map.object_map.value.split("@")[0] + "\"@" + predicate_object_map.object_map.value.split("@")[1]
                     else:
                         object = "\"" + predicate_object_map.object_map.value + "\""
-                    if ("true" in object or "false" in object) and "@" in object:
+                    if ("true" in object or "false" in object):
                         object += "^^<http://www.w3.org/2001/XMLSchema#boolean>"
                 if predicate_object_map.object_map.datatype != None:
                     object = "\"" + object[1:-1] + "\"" + "^^<{}>".format(predicate_object_map.object_map.datatype)
@@ -5730,7 +5737,10 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                                     # the natural datatype of RML-Core, not in the legacy vocabulary
                                     object_list[i] = object_list[i] + "^^<http://www.w3.org/2001/XMLSchema#integer>"
                                 elif new_formulation == "yes" and is_convertible_to_double(object_list[i][1:-1]):
-                                    object_list[i] = object_list[i] + "^^<http://www.w3.org/2001/XMLSchema#decimal>"
+                                    if "E" in object:
+                                        object_list[i] = object_list[i] + "^^<http://www.w3.org/2001/XMLSchema#double>"
+                                    elif "." in object:
+                                        object_list[i] = object_list[i] + "^^<http://www.w3.org/2001/XMLSchema#decimal>"
                                 i += 1
 
                             if None in object_list:
@@ -5795,7 +5805,10 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
                             # the natural datatype of RML-Core, not in the legacy vocabulary
                             object = object + "^^<http://www.w3.org/2001/XMLSchema#integer>"
                         elif new_formulation == "yes" and is_convertible_to_double(object[1:-1]):
-                            object = object + "^^<http://www.w3.org/2001/XMLSchema#decimal>"
+                            if "E" in object:
+                                object = object + "^^<http://www.w3.org/2001/XMLSchema#double>"
+                            elif "." in object:
+                                object = object + "^^<http://www.w3.org/2001/XMLSchema#decimal>"
 
             elif predicate_object_map.object_map.mapping_type == "parent triples map":
                 if subject != None:
@@ -6912,7 +6925,7 @@ def semantify_file(triples_map, triples_map_list, delimiter, output_file_descrip
                         object = "\"" + predicate_object_map.object_map.value.split("@")[0] + "\"@" + predicate_object_map.object_map.value.split("@")[1]
                     else:
                         object = "\"" + predicate_object_map.object_map.value + "\""
-                    if ("true" in object or "false" in object) and "@" not in object:
+                    if "true" in object or "false" in object:
                         object += "^^<http://www.w3.org/2001/XMLSchema#boolean>"
                 if predicate_object_map.object_map.datatype != None:
                     if output_format.lower() == "n-triples":
@@ -8720,7 +8733,7 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                     object = "\"" + predicate_object_map.object_map.value.split("@")[0] + "\"@" + predicate_object_map.object_map.value.split("@")[1]
                 else:
                     object = "\"" + predicate_object_map.object_map.value + "\""
-                if ("true" in object or "false" in object) and "@" not in object:
+                if "true" in object or "false" in object:
                     object += "^^<http://www.w3.org/2001/XMLSchema#boolean>"
             if predicate_object_map.object_map.datatype != None:
                 object = "\"" + object[1:-1] + "\"" + "^^<{}>".format(predicate_object_map.object_map.datatype)
@@ -8832,7 +8845,10 @@ def semantify_mysql(row, row_headers, triples_map, triples_map_list, output_file
                     else:
                         object = object.lower() + "^^<http://www.w3.org/2001/XMLSchema#boolean>"
                 elif is_convertible_to_double(object[1:-1]):
-                    object += "^^<http://www.w3.org/2001/XMLSchema#decimal>"
+                    if "E" in object:
+                        object += "^^<http://www.w3.org/2001/XMLSchema#double>"
+                    elif "." in object:
+                        object += "^^<http://www.w3.org/2001/XMLSchema#decimal>"
                     object = object.replace(" ","")
                 elif is_date(object[1:-1]):
                     object += "^^<http://www.w3.org/2001/XMLSchema#date>"
@@ -9698,7 +9714,7 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                     object = "\"" + predicate_object_map.object_map.value.split("@")[0] + "\"@" + predicate_object_map.object_map.value.split("@")[1]
                 else:
                     object = "\"" + predicate_object_map.object_map.value + "\""
-                if ("true" in object or "false" in object) and "@" not in object:
+                if "true" in object or "false" in object:
                     object += "^^<http://www.w3.org/2001/XMLSchema#boolean>"
             if predicate_object_map.object_map.datatype != None:
                 object = "\"" + object[1:-1] + "\"" + "^^<{}>".format(predicate_object_map.object_map.datatype)
@@ -9810,7 +9826,10 @@ def semantify_postgres(row, row_headers, triples_map, triples_map_list, output_f
                     else:
                         object = object.lower() + "^^<http://www.w3.org/2001/XMLSchema#boolean>"
                 elif is_convertible_to_double(object[1:-1]):
-                    object += "^^<http://www.w3.org/2001/XMLSchema#decimal>"
+                    if "E" in object:
+                        object += "^^<http://www.w3.org/2001/XMLSchema#double>"
+                    elif "." in object:
+                        object += "^^<http://www.w3.org/2001/XMLSchema#decimal>"
                 elif is_date(object[1:-1]):
                     object += "^^<http://www.w3.org/2001/XMLSchema#date>"
                 elif is_datetime(object[1:-1]):
