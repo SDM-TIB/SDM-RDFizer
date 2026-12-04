@@ -5040,7 +5040,8 @@ def semantify_json(triples_map, triples_map_list, delimiter, output_file_descrip
     if iterator == "$[*]":
         iterator = "$.[*]"
     try:
-        parse(iterator)
+        if iterator not in ("", "None"):
+            parse(iterator)
     except JsonPathParserError:
         print("Invalid JSONPath")
         sys.exit(1)
